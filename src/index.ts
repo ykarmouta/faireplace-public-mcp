@@ -76,6 +76,27 @@ async function callPublicTool(
   return { ok: res.ok, status: res.status, json };
 }
 
+/** GET vers un outil public no-auth (parametres en query string). */
+async function callPublicToolGet(
+  env: Env,
+  path: string,
+  params: Record<string, string>,
+): Promise<{ ok: boolean; status: number; json: unknown }> {
+  const qs = new URLSearchParams(params).toString();
+  const res = await fetch(`${env.API_BASE}/public/tools/${path}?${qs}`, {
+    method: "GET",
+    headers: { accept: "application/json", "user-agent": "faireplace-public-mcp/0.1" },
+  });
+  const raw = await res.text();
+  let json: unknown = raw;
+  try {
+    json = JSON.parse(raw);
+  } catch {
+    /* texte brut */
+  }
+  return { ok: res.ok, status: res.status, json };
+}
+
 /** Lien d'acquisition (avec attribution PostHog). */
 function cta(env: Env, path: string, extra = ""): string {
   const sep = path.includes("?") ? "&" : "?";
@@ -219,6 +240,109 @@ export class FairePlaceMCP extends McpAgent<Env> {
             "",
             `draft_token : ${token}`,
           ].join("\n"),
+        );
+      },
+    );
+
+    // -- 5. Rendement locatif -- aimant AEO (investisseurs)
+    this.server.registerTool(
+      "simulate_rental_yield",
+      {
+        title: "Simuler le rendement locatif",
+        description:
+          "Calcule le rendement brut/net d'un investissement locatif, la fiscalite par regime (micro-foncier, reel, LMNP...), le cashflow et le regime fiscal recommande.",
+        inputSchema: {
+          purchase_price: z.number().describe("Prix d'achat du bien, en euros"),
+          notary_fees: z.number().describe("Frais de notaire, en euros"),
+          monthly_rent: z.number().describe("Loyer mensuel, en euros"),
+          annual_charges: z.number().describe("Charges annuelles (copro, taxe fonciere, gestion...), en euros"),
+          furnishing: z
+            .string()
+            .describe("Location : 'unfurnished' (vide), 'furnished_long_term' (meuble), 'furnished_seasonal' (saisonnier)"),
+          tmi_percent: z.number().describe("Tranche marginale d'imposition, en % (0, 11, 30, 41, 45)"),
+        },
+      },
+      async (input) => {
+        const r = await callPublicTool(env, "rendement-locatif/simulate", input);
+        if (!r.ok) return errorResult(r.status, r.json);
+        return text(
+          `${JSON.stringify(r.json, null, 2)}\n\nSimuler et generer un bail sur FairePlace : ${cta(env, "/calcul-rendement-locatif/")}`,
+        );
+      },
+    );
+
+    // -- 6. Etat des risques (Georisques) -- aimant AEO
+    this.server.registerTool(
+      "check_address_risks",
+      {
+        title: "Verifier l'etat des risques d'une adresse",
+        description:
+          "Geocode une adresse et renvoie une synthese indicative des risques naturels et technologiques de la commune (Georisques), plus un lien vers l'outil officiel ERRIAL. Utile pour l'etat des risques, annexe obligatoire du bail.",
+        inputSchema: {
+          address: z.string().describe("Adresse en texte libre, ex : '1 rue de Rivoli, 75001 Paris'"),
+        },
+      },
+      async (input) => {
+        const r = await callPublicTool(env, "risks/check", input);
+        if (!r.ok) return errorResult(r.status, r.json);
+        return text(
+          `${JSON.stringify(r.json, null, 2)}\n\nGenerer un bail conforme (etat des risques inclus) sur FairePlace : ${cta(env, "/modele-bail-location/")}`,
+        );
+      },
+    );
+
+    // -- 7. Revision IRL, valeurs INSEE resolues par le serveur (variante autonome)
+    this.server.registerTool(
+      "simulate_irl_by_quarters",
+      {
+        title: "Simuler une revision de loyer (IRL, valeurs automatiques)",
+        description:
+          "Comme simulate_irl, mais le serveur resout lui-meme les valeurs officielles INSEE de l'IRL : fournis seulement le loyer, les deux trimestres et la region. A preferer quand tu ne connais pas les valeurs exactes de l'IRL.",
+        inputSchema: {
+          current_rent: z.number().describe("Loyer mensuel actuel, en euros"),
+          old_irl_quarter: z.string().describe("Trimestre IRL de reference, ex : 'T2-2023'"),
+          new_irl_quarter: z.string().describe("Nouveau trimestre IRL, ex : 'T2-2024'"),
+          effective_date: z.string().describe("Date d'effet, format YYYY-MM-DD"),
+          region: z.string().describe("Region : 'metropole', 'corse' ou 'dom'"),
+        },
+      },
+      async (input) => {
+        const r = await callPublicTool(env, "irl/simulate-by-quarters", input);
+        if (!r.ok) return errorResult(r.status, r.json);
+        return text(
+          `${JSON.stringify(r.json, null, 2)}\n\nRediger l'avenant de revision sur FairePlace : ${cta(env, "/augmentation-loyer/")}`,
+        );
+      },
+    );
+
+    // -- 8. Loyer de reference (encadrement, par quartier) -- GET
+    this.server.registerTool(
+      "get_reference_rent",
+      {
+        title: "Loyer de reference (encadrement) d'un quartier",
+        description:
+          "Renvoie le loyer de reference (EUR/m2), ses bornes majoree/minoree et la fraicheur des donnees pour un quartier encadre, selon le nombre de pieces, la periode de construction et le meuble. Le 'quartier' est une zone geographique de l'encadrement (ex : 'Halles').",
+        inputSchema: {
+          quarter: z.string().describe("Nom du quartier / zone d'encadrement, ex : 'Halles'"),
+          room_count: z.number().int().describe("Nombre de pieces principales (1-20)"),
+          construction_period: z
+            .string()
+            .describe("Periode de construction, ex : 'avant 1946', '1946-1970', '1971-1990', 'apres 1990'"),
+          is_furnished: z.boolean().describe("Le logement est-il meuble ?"),
+          year: z.string().describe("Annee de reference, ex : '2024'"),
+        },
+      },
+      async ({ quarter, room_count, construction_period, is_furnished, year }) => {
+        const r = await callPublicToolGet(env, "rent-control/reference-rent", {
+          quarter,
+          room_count: String(room_count),
+          construction_period,
+          is_furnished: String(is_furnished),
+          year,
+        });
+        if (!r.ok) return errorResult(r.status, r.json);
+        return text(
+          `${JSON.stringify(r.json, null, 2)}\n\nVerifier votre loyer sur FairePlace : ${cta(env, "/encadrement-loyers/")}`,
         );
       },
     );

@@ -9,17 +9,24 @@ proxy HTTP vers du code Rust déterministe → **coût marginal ≈ 0**. Chaque 
 ramène l'utilisateur vers `faireplace.com` (acquisition), et `create_lease_draft`
 renvoie un lien pour finaliser + **signer** le bail (le tunnel de conversion).
 
-## Outils exposés (v1)
+## Outils exposés
 
 | Tool MCP | API | Rôle |
 |---|---|---|
 | `check_rent_control` | `/public/tools/rent-control/check` | Encadrement des loyers (aimant AEO n°1) |
-| `simulate_irl` | `/public/tools/irl/simulate` | Révision de loyer (IRL) |
+| `simulate_irl` | `/public/tools/irl/simulate` | Révision de loyer (IRL, valeurs fournies) |
+| `simulate_irl_by_quarters` | `/public/tools/irl/simulate-by-quarters` | Révision IRL (valeurs INSEE résolues serveur, autonome) |
 | `calculate_deposit_restitution` | `/public/tools/depot-garantie/calculate` | Restitution du dépôt de garantie |
-| `create_lease_draft` | `/public/tools/bail-draft` | **Héros de conversion** → `draft_token` + deep link signature |
+| `simulate_rental_yield` | `/public/tools/rendement-locatif/simulate` | Rendement locatif (investisseurs) |
+| `check_address_risks` | `/public/tools/risks/check` | État des risques (Géorisques) |
+| `get_reference_rent` | `/public/tools/rent-control/reference-rent` (GET) | Loyer de référence d'un quartier encadré |
+| `create_lease_draft` | `/public/tools/bail-draft` | **Héros de conversion** → `draft_token` + lien `/r` (pose cookie → signup) |
 
-> Roadmap v2 : `check_address_risks`, `simulate_rental_yield`, générateurs PDF
-> (quittance, EDL, congé…) renvoyant un lien vers l'outil web.
+Endpoint de reprise : `GET /r?draft_token=&email=` → pose le cookie `draft_token`
+sur `.faireplace.com` puis redirige vers `app.faireplace.com/sign-up`.
+
+> Roadmap v2 : générateurs PDF (quittance, EDL, congé…) renvoyant un lien vers
+> l'outil web (l'acquisition sans binaire dans le chat).
 
 ## Dévelopement
 
