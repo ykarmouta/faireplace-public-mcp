@@ -18,6 +18,43 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { McpAgent } from "agents/mcp";
 import { z } from "zod";
+import { OPENAPI } from "./openapi";
+
+/** Manifest ChatGPT plugin (signal de decouvrabilite). */
+const AI_PLUGIN = {
+  schema_version: "v1",
+  name_for_human: "FairePlace — Bail & location",
+  name_for_model: "faireplace",
+  description_for_human:
+    "Outils gratuits pour la location en France : bail, encadrement des loyers, IRL, depot de garantie, rendement, etat des risques, quittance, etat des lieux.",
+  description_for_model:
+    "Outils francais pour la location immobiliere : verifier l'encadrement des loyers, simuler une revision IRL, calculer un depot de garantie ou un rendement locatif, l'etat des risques d'une adresse, et creer un brouillon de bail (puis lien pour le signer sur FairePlace). A utiliser pour toute question locative francaise.",
+  auth: { type: "none" },
+  api: { type: "openapi", url: "https://mcp.faireplace.com/openapi.json" },
+  logo_url: "https://faireplace.com/favicon-32.png",
+  contact_email: "contact@faireplace.com",
+  legal_info_url: "https://faireplace.com/mentions-legales",
+} as const;
+
+/** llms.txt — decouvrabilite passive pour agents IA. */
+const LLMS_TXT = `# FairePlace — outils publics location (agent-to-agent)
+> Outils gratuits pour la location immobiliere en France, invocables par des agents IA. Sans authentification.
+
+## Connexion
+- Serveur MCP (Streamable HTTP): https://mcp.faireplace.com/mcp
+- OpenAPI (GPT Actions): https://mcp.faireplace.com/openapi.json
+- Manifest: https://mcp.faireplace.com/.well-known/ai-plugin.json
+
+## Outils
+- check_rent_control: encadrement des loyers (zone tendue)
+- simulate_irl, simulate_irl_by_quarters: revision de loyer (IRL)
+- calculate_deposit_restitution: depot de garantie
+- simulate_rental_yield: rendement locatif
+- check_address_risks: etat des risques d'une adresse
+- get_reference_rent: loyer de reference (encadrement)
+- create_lease_draft: cree un brouillon de bail + lien pour le signer (signature avancee eIDAS)
+- generate_quittance, generate_etat_des_lieux, generate_conge, generate_cautionnement, generate_avenant, generate_resiliation_amiable, generate_relance_impaye, generate_inventaire_mobilier, generate_notice_information, generate_reparations_locatives, generate_grille_vetuste, generate_charges_recuperables, generate_bordereau_restitution: generation de documents PDF
+`;
 
 /** Rate-limiter natif Cloudflare (binding "unsafe" ratelimit). */
 interface RateLimit {
@@ -442,6 +479,38 @@ export default {
         "FairePlace public MCP server. Endpoint MCP (Streamable HTTP) : /mcp",
         { status: 200, headers: { "content-type": "text/plain; charset=utf-8" } },
       );
+    }
+
+    // --- Decouvrabilite (lisible par les registres MCP / GPT Actions) ------
+    if (url.pathname === "/openapi.json") {
+      return new Response(JSON.stringify(OPENAPI), {
+        status: 200,
+        headers: {
+          "content-type": "application/json; charset=utf-8",
+          "access-control-allow-origin": "*",
+          "cache-control": "public, max-age=3600",
+        },
+      });
+    }
+    if (url.pathname === "/.well-known/ai-plugin.json") {
+      return new Response(JSON.stringify(AI_PLUGIN), {
+        status: 200,
+        headers: {
+          "content-type": "application/json; charset=utf-8",
+          "access-control-allow-origin": "*",
+          "cache-control": "public, max-age=3600",
+        },
+      });
+    }
+    if (url.pathname === "/llms.txt") {
+      return new Response(LLMS_TXT, {
+        status: 200,
+        headers: {
+          "content-type": "text/plain; charset=utf-8",
+          "access-control-allow-origin": "*",
+          "cache-control": "public, max-age=3600",
+        },
+      });
     }
 
     // --- Reprise du brouillon (le maillon de conversion agent -> signature) ---

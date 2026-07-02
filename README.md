@@ -22,11 +22,20 @@ renvoie un lien pour finaliser + **signer** le bail (le tunnel de conversion).
 | `get_reference_rent` | `/public/tools/rent-control/reference-rent` (GET) | Loyer de référence d'un quartier encadré |
 | `create_lease_draft` | `/public/tools/bail-draft` | **Héros de conversion** → `draft_token` + lien `/r` (pose cookie → signup) |
 
-Endpoint de reprise : `GET /r?draft_token=&email=` → pose le cookie `draft_token`
-sur `.faireplace.com` puis redirige vers `app.faireplace.com/sign-up`.
+**+13 générateurs de PDF** (documents) : `generate_quittance`, `generate_etat_des_lieux`,
+`generate_conge`, `generate_cautionnement`, `generate_avenant`, `generate_resiliation_amiable`,
+`generate_relance_impaye`, `generate_inventaire_mobilier`, `generate_notice_information`,
+`generate_reparations_locatives`, `generate_grille_vetuste`, `generate_charges_recuperables`,
+`generate_bordereau_restitution`. **21 tools au total.**
 
-> Roadmap v2 : générateurs PDF (quittance, EDL, congé…) renvoyant un lien vers
-> l'outil web (l'acquisition sans binaire dans le chat).
+## Endpoints du worker
+
+- `GET /r?draft_token=&email=` → pose le cookie `draft_token` sur `.faireplace.com` puis
+  redirige vers `app.faireplace.com/sign-up` (le maillon de conversion agent → signature).
+- `GET /pdf/<slug>?p=<payload base64url>` → sert une page HTML qui **génère le PDF côté
+  navigateur** (fetch vers l'API, CORS `.faireplace.com`). Un proxy serveur Worker→API
+  même-zone est bloqué en 522 sur les endpoints binaires ; le fetch navigateur passe.
+  Aucun stockage (le PDF est un blob local).
 
 ## Dévelopement
 
