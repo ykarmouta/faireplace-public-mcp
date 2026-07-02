@@ -13,9 +13,9 @@
 Soumettre le serveur (nom : `faireplace-public-tools`, URL : `https://mcp.faireplace.com/mcp`, transport : Streamable HTTP, auth : none).
 
 - [x] **Registre officiel MCP** — PUBLIÉ 2026-07-02 (com.faireplace/public-tools v0.1.0) — https://registry.modelcontextprotocol.io — publier via la CLI `mcp-publisher` + un `server.json` (schéma officiel). Le plus important.
-- [ ] **Smithery** — https://smithery.ai — soumission via le site / lien GitHub.
+- [ ] **Smithery** — n'ingère PAS le registre officiel ; publication = compte + smithery.yaml + build. Fit faible (serveur remote déjà hébergé). Basse priorité.
 - [ ] **mcp.so** — https://mcp.so/submit — annuaire le plus fréquenté.
-- [ ] **Glama** — https://glama.ai/mcp/servers — annuaire + scan qualité.
+- [x] **Glama** — LISTÉ (auto depuis registre officiel) : connector Healthy, 21 tools introspectés — https://glama.ai/mcp/connectors/com.faireplace/public-tools
 - [ ] **PulseMCP** — https://www.pulsemcp.com — crawl auto + soumission manuelle.
 - [x] **Awesome MCP Servers** — PR ouverte 2026-07-02 : https://github.com/punkpeye/awesome-mcp-servers/pull/9093
 - [ ] **Cursor Directory** — https://cursor.directory/mcp — soumission.
