@@ -17,7 +17,7 @@ Soumettre le serveur (nom : `faireplace-public-tools`, URL : `https://mcp.fairep
 - [ ] **mcp.so** — https://mcp.so/submit — annuaire le plus fréquenté.
 - [ ] **Glama** — https://glama.ai/mcp/servers — annuaire + scan qualité.
 - [ ] **PulseMCP** — https://www.pulsemcp.com — crawl auto + soumission manuelle.
-- [ ] **Awesome MCP Servers** — PR sur https://github.com/punkpeye/awesome-mcp-servers
+- [x] **Awesome MCP Servers** — PR ouverte 2026-07-02 : https://github.com/punkpeye/awesome-mcp-servers/pull/9093
 - [ ] **Cursor Directory** — https://cursor.directory/mcp — soumission.
 - [ ] **Cline MCP Marketplace** — issue/PR sur https://github.com/cline/mcp-marketplace
 - [ ] **mcpservers.org** — liste communautaire.
