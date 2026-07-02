@@ -61,7 +61,6 @@ Quel dépôt de garantie puis-je demander ?
    simulateIrl, calculateDeposit, simulateRentalYield, checkAddressRisks, createLeaseDraft.
 3. **Privacy policy** (obligatoire pour un GPT public avec Actions) :
    `https://faireplace.com/politique-confidentialite/` (page privacy vérifiée, HTTP 200).
-   confidentialité/mentions légales ; OpenAI exige une URL valide).
 
 ## Capacités
 - Web Search : optionnel (peut aider pour le contexte).
