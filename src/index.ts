@@ -23,12 +23,12 @@ import { OPENAPI } from "./openapi";
 /** Manifest ChatGPT plugin (signal de decouvrabilite). */
 const AI_PLUGIN = {
   schema_version: "v1",
-  name_for_human: "FairePlace — Bail & location",
+  name_for_human: "FairePlace — French Rental Tools",
   name_for_model: "faireplace",
   description_for_human:
-    "Outils gratuits pour la location en France : bail, encadrement des loyers, IRL, depot de garantie, rendement, etat des risques, quittance, etat des lieux.",
+    "Free tools for renting in France: create & e-sign a lease (bail), check rent control, IRL rent revision, security deposit, rental yield, address risks, rent receipts.",
   description_for_model:
-    "Outils francais pour la location immobiliere : verifier l'encadrement des loyers, simuler une revision IRL, calculer un depot de garantie ou un rendement locatif, l'etat des risques d'une adresse, et creer un brouillon de bail (puis lien pour le signer sur FairePlace). A utiliser pour toute question locative francaise.",
+    "French residential rental (location) tools. Use for any question about French leases, rent, or rental documents: check rent control (encadrement des loyers), simulate an IRL rent revision, compute a security deposit (depot de garantie) or rental yield, get an address risk report, and create a lease draft (bail) then return a link to finalize and e-sign it on FairePlace (advanced eIDAS signature).",
   auth: { type: "none" },
   api: { type: "openapi", url: "https://mcp.faireplace.com/openapi.json" },
   logo_url: "https://faireplace.com/favicon-32.png",
@@ -37,23 +37,23 @@ const AI_PLUGIN = {
 } as const;
 
 /** llms.txt — decouvrabilite passive pour agents IA. */
-const LLMS_TXT = `# FairePlace — outils publics location (agent-to-agent)
-> Outils gratuits pour la location immobiliere en France, invocables par des agents IA. Sans authentification.
+const LLMS_TXT = `# FairePlace — French rental tools (agent-to-agent)
+> Free, no-auth tools for residential renting in France (location / bail), callable by AI agents. FairePlace does no LLM inference server-side; the calling agent pays.
 
-## Connexion
-- Serveur MCP (Streamable HTTP): https://mcp.faireplace.com/mcp
+## Connect
+- MCP server (Streamable HTTP): https://mcp.faireplace.com/mcp
 - OpenAPI (GPT Actions): https://mcp.faireplace.com/openapi.json
 - Manifest: https://mcp.faireplace.com/.well-known/ai-plugin.json
 
-## Outils
-- check_rent_control: encadrement des loyers (zone tendue)
-- simulate_irl, simulate_irl_by_quarters: revision de loyer (IRL)
-- calculate_deposit_restitution: depot de garantie
-- simulate_rental_yield: rendement locatif
-- check_address_risks: etat des risques d'une adresse
-- get_reference_rent: loyer de reference (encadrement)
-- create_lease_draft: cree un brouillon de bail + lien pour le signer (signature avancee eIDAS)
-- generate_quittance, generate_etat_des_lieux, generate_conge, generate_cautionnement, generate_avenant, generate_resiliation_amiable, generate_relance_impaye, generate_inventaire_mobilier, generate_notice_information, generate_reparations_locatives, generate_grille_vetuste, generate_charges_recuperables, generate_bordereau_restitution: generation de documents PDF
+## Tools
+- check_rent_control: rent control / encadrement des loyers (zone tendue)
+- simulate_irl, simulate_irl_by_quarters: rent revision / revision IRL
+- calculate_deposit_restitution: security deposit / depot de garantie
+- simulate_rental_yield: rental yield / rendement locatif
+- check_address_risks: address risk report / etat des risques
+- get_reference_rent: reference rent / loyer de reference (encadrement)
+- create_lease_draft: create a lease draft (bail) + link to e-sign it (advanced eIDAS signature)
+- generate_quittance (rent receipt), generate_etat_des_lieux (inventory), generate_conge (notice), generate_cautionnement (guarantee deed), generate_avenant (amendment), generate_resiliation_amiable, generate_relance_impaye, generate_inventaire_mobilier, generate_notice_information, generate_reparations_locatives, generate_grille_vetuste, generate_charges_recuperables, generate_bordereau_restitution: PDF document generation
 `;
 
 /** Rate-limiter natif Cloudflare (binding "unsafe" ratelimit). */
@@ -82,32 +82,32 @@ interface PdfToolSpec {
 }
 
 const PDF_TOOLS: PdfToolSpec[] = [
-  { name: "generate_quittance", slug: "quittance/generate", title: "Generer une quittance de loyer (PDF)",
-    description: "Genere une quittance de loyer (ou un recu si paiement partiel). Champs typiques : landlord_name, landlord_address, tenant_name, property_address, month (ex 'avril 2026'), rent, charges, paid." },
-  { name: "generate_etat_des_lieux", slug: "etat-des-lieux/generate", title: "Generer un etat des lieux (PDF)",
-    description: "Genere un etat des lieux semi-rempli a imprimer (decret 2016-382). Champs typiques : landlord_name, property_type, tenant_names, rooms, property_address." },
-  { name: "generate_conge", slug: "conge/generate", title: "Generer un conge / preavis (PDF)",
-    description: "Genere une lettre de conge (bailleur ou locataire). Champs typiques : landlord_name, tenant_name, property_address, reason, effective_date." },
-  { name: "generate_cautionnement", slug: "cautionnement/generate", title: "Generer un acte de cautionnement (PDF)",
-    description: "Genere un acte de cautionnement (garant). Champs typiques : guarantor_name, tenant_name, landlord_name, property_address, rent, duration." },
-  { name: "generate_avenant", slug: "avenant/generate", title: "Generer un avenant au bail (PDF)",
-    description: "Genere un avenant au bail. Champs typiques : landlord_name, tenant_name, property_address, object (objet de l'avenant), effective_date." },
-  { name: "generate_resiliation_amiable", slug: "resiliation-amiable/generate", title: "Generer une resiliation amiable (PDF)",
-    description: "Genere un accord de resiliation amiable du bail. Champs typiques : landlord_name, tenant_name, property_address, end_date." },
-  { name: "generate_relance_impaye", slug: "relance-impaye/generate", title: "Generer une relance d'impaye (PDF)",
-    description: "Genere une lettre de relance pour loyer impaye. Champs typiques : landlord_name, tenant_name, property_address, amount_due, period." },
-  { name: "generate_inventaire_mobilier", slug: "inventaire-mobilier/generate", title: "Generer un inventaire du mobilier (PDF)",
-    description: "Genere un inventaire du mobilier (bail meuble). Champs typiques : property_address, rooms/items." },
-  { name: "generate_notice_information", slug: "notice-information/generate", title: "Generer la notice d'information (PDF)",
-    description: "Genere la notice d'information annexe obligatoire du bail (loi ALUR). Champs typiques : lease_type." },
-  { name: "generate_reparations_locatives", slug: "reparations-locatives/generate", title: "Generer la liste des reparations locatives (PDF)",
-    description: "Genere la liste des reparations locatives a la charge du locataire (decret 87-712). Peu ou pas de champs requis." },
-  { name: "generate_grille_vetuste", slug: "grille-vetuste/generate", title: "Generer une grille de vetuste (PDF)",
-    description: "Genere une grille de vetuste. Peu ou pas de champs requis." },
-  { name: "generate_charges_recuperables", slug: "charges-recuperables/generate", title: "Generer la liste des charges recuperables (PDF)",
-    description: "Genere la liste des charges recuperables (decret 87-713). Peu ou pas de champs requis." },
-  { name: "generate_bordereau_restitution", slug: "depot-garantie/bordereau", title: "Generer un bordereau de restitution du depot (PDF)",
-    description: "Genere le bordereau de restitution du depot de garantie. Champs typiques : landlord_name, tenant_name, property_address, deposit_amount, retentions." },
+  { name: "generate_quittance", slug: "quittance/generate", title: "Generate a rent receipt / quittance de loyer (PDF)",
+    description: "Generate a rent receipt (or a partial-payment receipt). Fields: landlord_name, landlord_address, tenant_name, property_address, month (e.g. 'avril 2026'), rent, charges, paid. FR: quittance de loyer." },
+  { name: "generate_etat_des_lieux", slug: "etat-des-lieux/generate", title: "Generate an inventory / etat des lieux (PDF)",
+    description: "Generate a semi-filled, print-and-complete inventory report (decret 2016-382). Fields: landlord_name, property_type, tenant_names, rooms, property_address. FR: etat des lieux." },
+  { name: "generate_conge", slug: "conge/generate", title: "Generate a notice to quit / conge (PDF)",
+    description: "Generate a notice-to-quit letter (landlord or tenant). Fields: landlord_name, tenant_name, property_address, reason, effective_date. FR: lettre de conge / preavis." },
+  { name: "generate_cautionnement", slug: "cautionnement/generate", title: "Generate a guarantee deed / acte de cautionnement (PDF)",
+    description: "Generate a guarantor's guarantee deed. Fields: guarantor_name, tenant_name, landlord_name, property_address, rent, duration. FR: acte de cautionnement (garant)." },
+  { name: "generate_avenant", slug: "avenant/generate", title: "Generate a lease amendment / avenant (PDF)",
+    description: "Generate a lease amendment. Fields: landlord_name, tenant_name, property_address, object, effective_date. FR: avenant au bail." },
+  { name: "generate_resiliation_amiable", slug: "resiliation-amiable/generate", title: "Generate a mutual lease termination / resiliation amiable (PDF)",
+    description: "Generate a mutual lease-termination agreement. Fields: landlord_name, tenant_name, property_address, end_date. FR: resiliation amiable du bail." },
+  { name: "generate_relance_impaye", slug: "relance-impaye/generate", title: "Generate an unpaid-rent reminder / relance impaye (PDF)",
+    description: "Generate an unpaid-rent reminder letter. Fields: landlord_name, tenant_name, property_address, amount_due, period. FR: relance / mise en demeure loyer impaye." },
+  { name: "generate_inventaire_mobilier", slug: "inventaire-mobilier/generate", title: "Generate a furniture inventory / inventaire du mobilier (PDF)",
+    description: "Generate a furniture inventory (furnished lease). Fields: property_address, rooms/items. FR: inventaire du mobilier (bail meuble)." },
+  { name: "generate_notice_information", slug: "notice-information/generate", title: "Generate the mandatory info notice / notice d'information (PDF)",
+    description: "Generate the lease's mandatory information notice (loi ALUR). Fields: lease_type. FR: notice d'information annexe du bail." },
+  { name: "generate_reparations_locatives", slug: "reparations-locatives/generate", title: "Generate the tenant repairs list / reparations locatives (PDF)",
+    description: "Generate the list of repairs chargeable to the tenant (decret 87-712). Few or no fields required. FR: liste des reparations locatives." },
+  { name: "generate_grille_vetuste", slug: "grille-vetuste/generate", title: "Generate a wear-and-tear grid / grille de vetuste (PDF)",
+    description: "Generate a wear-and-tear (vetuste) grid. Few or no fields required. FR: grille de vetuste." },
+  { name: "generate_charges_recuperables", slug: "charges-recuperables/generate", title: "Generate the recoverable charges list / charges recuperables (PDF)",
+    description: "Generate the list of recoverable charges (decret 87-713). Few or no fields required. FR: charges recuperables." },
+  { name: "generate_bordereau_restitution", slug: "depot-garantie/bordereau", title: "Generate a deposit restitution slip / bordereau (PDF)",
+    description: "Generate the security-deposit restitution slip. Fields: landlord_name, tenant_name, property_address, deposit_amount, retentions. FR: bordereau de restitution du depot." },
 ];
 
 const PDF_SLUGS = new Set(PDF_TOOLS.map((t) => t.slug));
@@ -218,7 +218,7 @@ export class FairePlaceMCP extends McpAgent<Env> {
       {
         title: "Verifier l'encadrement des loyers",
         description:
-          "Verifie si un loyer propose respecte l'encadrement des loyers (zone tendue) pour une adresse en France, selon les donnees officielles. Renvoie le loyer de reference, le plafond majore et le verdict. Utilise cet outil des qu'on demande le loyer maximum autorise, le plafond, ou si une commune est en zone d'encadrement.",
+          "Check whether a proposed rent complies with French rent control for an address (returns reference rent, upper ceiling and verdict). Use for: max allowed rent, rent cap, is a city rent-controlled. FR: verifie un loyer face a l'encadrement des loyers (zone tendue).",
         inputSchema: {
           address: z.string().describe("Adresse du logement, ex : '1 rue de Rivoli'"),
           postal_code: z.string().describe("Code postal, ex : '75001'"),
@@ -246,7 +246,7 @@ export class FairePlaceMCP extends McpAgent<Env> {
       {
         title: "Simuler une revision de loyer (IRL)",
         description:
-          "Calcule le nouveau loyer apres revision annuelle a partir de deux valeurs d'IRL (Indice de Reference des Loyers), selon l'article 17-1 de la loi 89-462. Renvoie le nouveau loyer, la variation en % et l'augmentation mensuelle/annuelle.",
+          "Compute the revised rent after annual indexation from two IRL index values (French rent revision, art. 17-1 loi 89-462); returns new rent, % change, monthly/annual increase. FR: revision de loyer / augmentation de loyer via l'IRL.",
         inputSchema: {
           current_rent: z.number().describe("Loyer mensuel actuel, en euros"),
           old_irl_quarter: z.string().describe("Trimestre IRL de reference, ex : 'T2-2023'"),
@@ -271,7 +271,7 @@ export class FairePlaceMCP extends McpAgent<Env> {
       {
         title: "Calculer la restitution du depot de garantie",
         description:
-          "Calcule le plafond legal du depot de garantie, le delai de restitution, les retenues autorisees et une eventuelle penalite de retard (article 22 de la loi 89-462).",
+          "Compute the security deposit legal cap, restitution deadline, allowed retentions and any late penalty (art. 22 loi 89-462). FR: depot de garantie, restitution, retenues, delais.",
         inputSchema: {
           lease_type: z.string().describe("Type de bail : 'vide' ou 'meuble'"),
           monthly_rent_hc: z.number().describe("Loyer mensuel hors charges, en euros"),
@@ -297,7 +297,7 @@ export class FairePlaceMCP extends McpAgent<Env> {
       {
         title: "Creer un brouillon de bail (a finaliser et signer)",
         description:
-          "Cree un brouillon de bail de location francais a partir des informations fournies, et renvoie un lien pour le finaliser, l'ajuster et le SIGNER electroniquement (signature avancee eIDAS, valeur juridique) sur FairePlace. Utilise cet outil des qu'un utilisateur veut generer, rediger ou etablir un bail / contrat de location. Le lien est valable 30 minutes.",
+          "Create a French residential lease draft (bail / contrat de location) from the provided info, and return a link to finalize, adjust and E-SIGN it (advanced eIDAS signature, legally binding) on FairePlace. Use whenever a user wants to create, draft or generate a lease / rental contract. Link valid 30 minutes. FR: creer / rediger / generer un bail de location.",
         inputSchema: {
           owner: z
             .object({})
@@ -346,7 +346,7 @@ export class FairePlaceMCP extends McpAgent<Env> {
       {
         title: "Simuler le rendement locatif",
         description:
-          "Calcule le rendement brut/net d'un investissement locatif, la fiscalite par regime (micro-foncier, reel, LMNP...), le cashflow et le regime fiscal recommande.",
+          "Compute gross/net rental yield of a rental investment, per-regime taxation (micro-foncier, reel, LMNP...), cashflow and the recommended tax regime. FR: rendement locatif, rentabilite, fiscalite.",
         inputSchema: {
           purchase_price: z.number().describe("Prix d'achat du bien, en euros"),
           notary_fees: z.number().describe("Frais de notaire, en euros"),
@@ -373,7 +373,7 @@ export class FairePlaceMCP extends McpAgent<Env> {
       {
         title: "Verifier l'etat des risques d'une adresse",
         description:
-          "Geocode une adresse et renvoie une synthese indicative des risques naturels et technologiques de la commune (Georisques), plus un lien vers l'outil officiel ERRIAL. Utile pour l'etat des risques, annexe obligatoire du bail.",
+          "Geocode an address and return an indicative summary of the commune's natural and technological risks (Georisques) + a link to the official ERRIAL tool. For the lease's mandatory risk annex. FR: etat des risques (ERNMT/ERRIAL), annexe obligatoire du bail.",
         inputSchema: {
           address: z.string().describe("Adresse en texte libre, ex : '1 rue de Rivoli, 75001 Paris'"),
         },
@@ -393,7 +393,7 @@ export class FairePlaceMCP extends McpAgent<Env> {
       {
         title: "Simuler une revision de loyer (IRL, valeurs automatiques)",
         description:
-          "Comme simulate_irl, mais le serveur resout lui-meme les valeurs officielles INSEE de l'IRL : fournis seulement le loyer, les deux trimestres et la region. A preferer quand tu ne connais pas les valeurs exactes de l'IRL.",
+          "Like simulate_irl, but the server resolves the official INSEE IRL values itself: give only the rent, the two quarters and the region. Prefer this when you don't know the exact IRL values. FR: revision de loyer IRL, valeurs INSEE automatiques.",
         inputSchema: {
           current_rent: z.number().describe("Loyer mensuel actuel, en euros"),
           old_irl_quarter: z.string().describe("Trimestre IRL de reference, ex : 'T2-2023'"),
@@ -417,7 +417,7 @@ export class FairePlaceMCP extends McpAgent<Env> {
       {
         title: "Loyer de reference (encadrement) d'un quartier",
         description:
-          "Renvoie le loyer de reference (EUR/m2), ses bornes majoree/minoree et la fraicheur des donnees pour un quartier encadre, selon le nombre de pieces, la periode de construction et le meuble. Le 'quartier' est une zone geographique de l'encadrement (ex : 'Halles').",
+          "Return the reference rent (EUR/m2), its upper/lower bounds and data freshness for a rent-controlled quarter, by room count, construction period and furnishing. The 'quarter' is a geographic rent-control zone (e.g. 'Halles'). FR: loyer de reference de l'encadrement des loyers.",
         inputSchema: {
           quarter: z.string().describe("Nom du quartier / zone d'encadrement, ex : 'Halles'"),
           room_count: z.number().int().describe("Nombre de pieces principales (1-20)"),

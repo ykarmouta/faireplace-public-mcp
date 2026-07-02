@@ -8,10 +8,10 @@
 export const OPENAPI = {
   openapi: "3.1.0",
   info: {
-    title: "FairePlace — Outils publics location (France)",
+    title: "FairePlace — French Rental Tools",
     version: "1.0.0",
     description:
-      "Outils gratuits pour la location immobiliere en France : encadrement des loyers, revision IRL, depot de garantie, rendement locatif, etat des risques, et creation d'un brouillon de bail (puis signature avancee eIDAS sur FairePlace).",
+      "Free tools for residential renting in France (location): rent control (encadrement des loyers), IRL rent revision, security deposit, rental yield, address risks, and creating a lease draft (bail) then finalizing/e-signing it (advanced eIDAS) on FairePlace.",
   },
   servers: [{ url: "https://api.faireplace.com/api" }],
   paths: {

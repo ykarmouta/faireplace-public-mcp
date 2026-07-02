@@ -1,9 +1,9 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "com.faireplace/public-tools",
-  "description": "Outils location France : bail, encadrement loyers, IRL, depot, quittance, EDL - pour agents IA.",
+  "description": "French rental tools: create & e-sign a lease, rent control, IRL, deposit, receipts (France).",
   "status": "active",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "repository": {
     "url": "https://gitlab.com/thinky1/public-mcp",
     "source": "gitlab"
