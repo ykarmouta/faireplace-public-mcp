@@ -20,6 +20,9 @@ import { McpAgent } from "agents/mcp";
 import { z } from "zod";
 import { OPENAPI } from "./openapi";
 
+/** Version unique (aligner avec package.json). */
+const VERSION = "0.3.0";
+
 /** Manifest ChatGPT plugin (signal de decouvrabilite). */
 const AI_PLUGIN = {
   schema_version: "v1",
@@ -141,7 +144,7 @@ async function callPublicTool(
     headers: {
       "content-type": "application/json",
       accept: "application/json",
-      "user-agent": "faireplace-public-mcp/0.1",
+      "user-agent": `faireplace-public-mcp/${VERSION}`,
     },
     body: JSON.stringify(body),
   });
@@ -164,7 +167,7 @@ async function callPublicToolGet(
   const qs = new URLSearchParams(params).toString();
   const res = await fetch(`${env.API_BASE}/public/tools/${path}?${qs}`, {
     method: "GET",
-    headers: { accept: "application/json", "user-agent": "faireplace-public-mcp/0.1" },
+    headers: { accept: "application/json", "user-agent": `faireplace-public-mcp/${VERSION}` },
   });
   const raw = await res.text();
   let json: unknown = raw;
@@ -206,7 +209,7 @@ function cta(env: Env, path: string, extra = ""): string {
 export class FairePlaceMCP extends McpAgent<Env> {
   server = new McpServer({
     name: "faireplace-public-tools",
-    version: "0.1.0",
+    version: VERSION,
   });
 
   async init() {
