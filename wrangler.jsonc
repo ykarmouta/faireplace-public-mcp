@@ -1,0 +1,24 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "faireplace-public-mcp",
+  "main": "src/index.ts",
+  "compatibility_date": "2025-06-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "durable_objects": {
+    "bindings": [
+      { "name": "MCP_OBJECT", "class_name": "FairePlaceMCP" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["FairePlaceMCP"] }
+  ],
+  "vars": {
+    // Base de l'API Rust (outils publics no-auth, deterministes, sans LLM)
+    "API_BASE": "https://api.faireplace.com/api",
+    // Base du site pour les liens d'appel a l'action (acquisition)
+    "WEB_BASE": "https://faireplace.com",
+    // Route de la landing qui echange le draft_token (a confirmer / ajuster)
+    "WEB_DRAFT_PATH": "/creer-un-bail"
+  },
+  "observability": { "enabled": true }
+}

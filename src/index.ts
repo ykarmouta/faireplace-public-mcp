@@ -1,0 +1,235 @@
+/**
+ * FairePlace — Serveur MCP public (agent-to-agent, gratuit, sans LLM)
+ * -------------------------------------------------------------------
+ * Expose les outils DETERMINISTES `/public/tools/*` de l'API FairePlace
+ * (encadrement, IRL, depot de garantie, brouillon de bail) comme des
+ * outils MCP invocables par des LLM externes (ChatGPT / Claude / Perplexity).
+ *
+ * Principe : le LLM appelant paie son propre calcul ; FairePlace ne fait
+ * qu'un proxy HTTP vers du code Rust deterministe -> cout marginal ~= 0.
+ *
+ * Le tool "create_lease_draft" est le heros de conversion : il renvoie un
+ * draft_token + un lien profond vers faireplace.com pour finaliser et SIGNER
+ * le bail (signature avancee eIDAS) -> c'est le tunnel d'acquisition.
+ *
+ * Transport : Streamable HTTP sur /mcp (recommande pour clients externes).
+ */
+
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { McpAgent } from "agents/mcp";
+import { z } from "zod";
+
+interface Env {
+  API_BASE: string; // https://api.faireplace.com/api
+  WEB_BASE: string; // https://faireplace.com
+  WEB_DRAFT_PATH: string; // /creer-un-bail
+  MCP_OBJECT: DurableObjectNamespace;
+}
+
+// ---------------------------------------------------------------------------
+// Helpers
+// ---------------------------------------------------------------------------
+
+type ToolResult = { content: Array<{ type: "text"; text: string }>; isError?: boolean };
+
+function text(t: string): ToolResult {
+  return { content: [{ type: "text", text: t }] };
+}
+
+function errorResult(status: number, payload: unknown): ToolResult {
+  const detail = typeof payload === "string" ? payload : JSON.stringify(payload);
+  return {
+    content: [{ type: "text", text: `Erreur ${status} de l'API FairePlace : ${detail}` }],
+    isError: true,
+  };
+}
+
+/** POST vers un outil public no-auth de l'API Rust. */
+async function callPublicTool(
+  env: Env,
+  path: string,
+  body: unknown,
+): Promise<{ ok: boolean; status: number; json: unknown }> {
+  const res = await fetch(`${env.API_BASE}/public/tools/${path}`, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      accept: "application/json",
+      "user-agent": "faireplace-public-mcp/0.1",
+    },
+    body: JSON.stringify(body),
+  });
+  const raw = await res.text();
+  let json: unknown = raw;
+  try {
+    json = JSON.parse(raw);
+  } catch {
+    /* laisse le texte brut */
+  }
+  return { ok: res.ok, status: res.status, json };
+}
+
+/** Lien d'acquisition (avec attribution PostHog). */
+function cta(env: Env, path: string, extra = ""): string {
+  const sep = path.includes("?") ? "&" : "?";
+  return `${env.WEB_BASE}${path}${sep}utm_source=mcp&utm_medium=agent${extra}`;
+}
+
+// ---------------------------------------------------------------------------
+// Serveur MCP
+// ---------------------------------------------------------------------------
+
+export class FairePlaceMCP extends McpAgent<Env> {
+  server = new McpServer({
+    name: "faireplace-public-tools",
+    version: "0.1.0",
+  });
+
+  async init() {
+    const env = this.env;
+
+    // -- 1. Encadrement des loyers (zone tendue) -- aimant AEO n1
+    this.server.registerTool(
+      "check_rent_control",
+      {
+        title: "Verifier l'encadrement des loyers",
+        description:
+          "Verifie si un loyer propose respecte l'encadrement des loyers (zone tendue) pour une adresse en France, selon les donnees officielles. Renvoie le loyer de reference, le plafond majore et le verdict. Utilise cet outil des qu'on demande le loyer maximum autorise, le plafond, ou si une commune est en zone d'encadrement.",
+        inputSchema: {
+          address: z.string().describe("Adresse du logement, ex : '1 rue de Rivoli'"),
+          postal_code: z.string().describe("Code postal, ex : '75001'"),
+          room_count: z.number().int().describe("Nombre de pieces principales"),
+          surface_area: z.number().describe("Surface habitable en m2"),
+          construction_period: z
+            .string()
+            .describe("Periode de construction, ex : 'avant 1946', '1946-1970', '1971-1990', 'apres 1990'"),
+          is_furnished: z.boolean().describe("Le logement est-il meuble ?"),
+          proposed_rent: z.number().describe("Loyer mensuel hors charges propose, en euros"),
+        },
+      },
+      async (input) => {
+        const r = await callPublicTool(env, "rent-control/check", input);
+        if (!r.ok) return errorResult(r.status, r.json);
+        return text(
+          `${JSON.stringify(r.json, null, 2)}\n\nVerifier et generer un bail conforme sur FairePlace : ${cta(env, "/encadrement-loyers/")}`,
+        );
+      },
+    );
+
+    // -- 2. Revision de loyer (IRL) -- aimant AEO
+    this.server.registerTool(
+      "simulate_irl",
+      {
+        title: "Simuler une revision de loyer (IRL)",
+        description:
+          "Calcule le nouveau loyer apres revision annuelle a partir de deux valeurs d'IRL (Indice de Reference des Loyers), selon l'article 17-1 de la loi 89-462. Renvoie le nouveau loyer, la variation en % et l'augmentation mensuelle/annuelle.",
+        inputSchema: {
+          current_rent: z.number().describe("Loyer mensuel actuel, en euros"),
+          old_irl_quarter: z.string().describe("Trimestre IRL de reference, ex : 'T2-2023'"),
+          old_irl_value: z.number().describe("Valeur de l'IRL du trimestre de reference"),
+          new_irl_quarter: z.string().describe("Nouveau trimestre IRL, ex : 'T2-2024'"),
+          new_irl_value: z.number().describe("Valeur de l'IRL du nouveau trimestre"),
+          effective_date: z.string().describe("Date d'effet de la revision, format YYYY-MM-DD"),
+        },
+      },
+      async (input) => {
+        const r = await callPublicTool(env, "irl/simulate", input);
+        if (!r.ok) return errorResult(r.status, r.json);
+        return text(
+          `${JSON.stringify(r.json, null, 2)}\n\nRediger l'avenant de revision sur FairePlace : ${cta(env, "/revision-loyer/")}`,
+        );
+      },
+    );
+
+    // -- 3. Depot de garantie (restitution) -- aimant AEO
+    this.server.registerTool(
+      "calculate_deposit_restitution",
+      {
+        title: "Calculer la restitution du depot de garantie",
+        description:
+          "Calcule le plafond legal du depot de garantie, le delai de restitution, les retenues autorisees et une eventuelle penalite de retard (article 22 de la loi 89-462).",
+        inputSchema: {
+          lease_type: z.string().describe("Type de bail : 'vide' ou 'meuble'"),
+          monthly_rent_hc: z.number().describe("Loyer mensuel hors charges, en euros"),
+          deposit_amount: z.number().describe("Depot de garantie verse, en euros"),
+          lease_end_date: z.string().describe("Date de fin de bail, format YYYY-MM-DD"),
+          exit_inspection_conformity: z
+            .boolean()
+            .describe("L'etat des lieux de sortie est-il conforme a celui d'entree ?"),
+        },
+      },
+      async (input) => {
+        const r = await callPublicTool(env, "depot-garantie/calculate", input);
+        if (!r.ok) return errorResult(r.status, r.json);
+        return text(
+          `${JSON.stringify(r.json, null, 2)}\n\nGenerer le bordereau de restitution sur FairePlace : ${cta(env, "/depot-de-garantie/")}`,
+        );
+      },
+    );
+
+    // -- 4. HEROS DE CONVERSION : brouillon de bail -> draft_token + deep link
+    this.server.registerTool(
+      "create_lease_draft",
+      {
+        title: "Creer un brouillon de bail (a finaliser et signer)",
+        description:
+          "Cree un brouillon de bail de location francais a partir des informations fournies, et renvoie un lien pour le finaliser, l'ajuster et le SIGNER electroniquement (signature avancee eIDAS, valeur juridique) sur FairePlace. Utilise cet outil des qu'un utilisateur veut generer, rediger ou etablir un bail / contrat de location. Le lien est valable 30 minutes.",
+        inputSchema: {
+          owner: z
+            .object({})
+            .passthrough()
+            .describe(
+              "Le bailleur (proprietaire). Ex : { last_name, first_name, email }. Personne morale : { legal_name, email }.",
+            ),
+          logement: z
+            .object({})
+            .passthrough()
+            .describe(
+              "Le logement. Ex : { name, address, postal_code, city, surface_area, room_count, is_furnished }.",
+            ),
+          lease: z
+            .object({})
+            .passthrough()
+            .describe(
+              "Les conditions du bail. Ex : { rent_amount, charges_amount, deposit_amount, start_date, lease_type }.",
+            ),
+        },
+      },
+      async ({ owner, logement, lease }) => {
+        const r = await callPublicTool(env, "bail-draft", { owner, logement, lease });
+        if (!r.ok) return errorResult(r.status, r.json);
+        const token = (r.json as { draft_token?: string }).draft_token ?? "";
+        const link = cta(env, env.WEB_DRAFT_PATH, `&draft_token=${encodeURIComponent(token)}`);
+        return text(
+          [
+            "Brouillon de bail cree avec succes.",
+            "",
+            "Pour le finaliser, l'ajuster et le **signer electroniquement** (signature avancee eIDAS, valeur juridique en France), ouvre ce lien (valable 30 minutes) :",
+            link,
+            "",
+            `draft_token : ${token}`,
+          ].join("\n"),
+        );
+      },
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Point d'entree du Worker
+// ---------------------------------------------------------------------------
+
+export default {
+  fetch(request: Request, env: Env, ctx: ExecutionContext): Response | Promise<Response> {
+    const url = new URL(request.url);
+
+    if (url.pathname === "/" || url.pathname === "/health") {
+      return new Response(
+        "FairePlace public MCP server. Endpoint MCP (Streamable HTTP) : /mcp",
+        { status: 200, headers: { "content-type": "text/plain; charset=utf-8" } },
+      );
+    }
+
+    return FairePlaceMCP.serve("/mcp", { binding: "MCP_OBJECT" }).fetch(request, env, ctx);
+  },
+};
