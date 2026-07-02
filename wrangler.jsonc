@@ -4,6 +4,22 @@
   "main": "src/index.ts",
   "compatibility_date": "2025-06-01",
   "compatibility_flags": ["nodejs_compat"],
+  // Domaine custom (la zone faireplace.com doit etre sur ce compte Cloudflare)
+  "routes": [
+    { "pattern": "mcp.faireplace.com", "custom_domain": true }
+  ],
+  // Garde-fou : rate-limit par IP (natif Cloudflare). Turnstile n'a PAS sa place
+  // ici (un agent LLM ne resout pas de captcha) -> il va sur la page de conversion.
+  "unsafe": {
+    "bindings": [
+      {
+        "name": "RATE_LIMITER",
+        "type": "ratelimit",
+        "namespace_id": "1001",
+        "simple": { "limit": 100, "period": 60 }
+      }
+    ]
+  },
   "durable_objects": {
     "bindings": [
       { "name": "MCP_OBJECT", "class_name": "FairePlaceMCP" }

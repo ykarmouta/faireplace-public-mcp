@@ -19,11 +19,17 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { McpAgent } from "agents/mcp";
 import { z } from "zod";
 
+/** Rate-limiter natif Cloudflare (binding "unsafe" ratelimit). */
+interface RateLimit {
+  limit(options: { key: string }): Promise<{ success: boolean }>;
+}
+
 interface Env {
   API_BASE: string; // https://api.faireplace.com/api
   WEB_BASE: string; // https://faireplace.com
   WEB_DRAFT_PATH: string; // /creer-un-bail
   MCP_OBJECT: DurableObjectNamespace;
+  RATE_LIMITER: RateLimit;
 }
 
 // ---------------------------------------------------------------------------
@@ -220,13 +226,25 @@ export class FairePlaceMCP extends McpAgent<Env> {
 // ---------------------------------------------------------------------------
 
 export default {
-  fetch(request: Request, env: Env, ctx: ExecutionContext): Response | Promise<Response> {
+  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
 
     if (url.pathname === "/" || url.pathname === "/health") {
       return new Response(
         "FairePlace public MCP server. Endpoint MCP (Streamable HTTP) : /mcp",
         { status: 200, headers: { "content-type": "text/plain; charset=utf-8" } },
+      );
+    }
+
+    // Garde-fou : rate-limit par IP (100 req / 60 s). Protege l'API en aval
+    // contre les floods sans casser l'usage agent legitime (une session MCP
+    // = quelques requetes : initialize, tools/list, tools/call...).
+    const ip = request.headers.get("cf-connecting-ip") ?? "unknown";
+    const { success } = await env.RATE_LIMITER.limit({ key: ip });
+    if (!success) {
+      return new Response(
+        JSON.stringify({ error: "rate_limited", message: "Trop de requetes. Reessaie dans une minute." }),
+        { status: 429, headers: { "content-type": "application/json", "retry-after": "60" } },
       );
     }
 
