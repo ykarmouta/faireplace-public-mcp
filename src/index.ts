@@ -19,6 +19,8 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { McpAgent } from "agents/mcp";
 import { z } from "zod";
 import { OPENAPI } from "./openapi";
+import { b64urlEncode } from "./lib/encoding";
+import { cta, buildRepriseLink, buildPdfLink } from "./lib/links";
 
 /** Version unique (aligner avec package.json). */
 const VERSION = "0.3.0";
@@ -179,29 +181,6 @@ async function callPublicToolGet(
   return { ok: res.ok, status: res.status, json };
 }
 
-/** Encode un objet JSON en base64url (pour le passer dans un lien /pdf). */
-function b64urlEncode(obj: unknown): string {
-  const bytes = new TextEncoder().encode(JSON.stringify(obj));
-  let bin = "";
-  for (const b of bytes) bin += String.fromCharCode(b);
-  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}
-
-/** Decode un base64url en objet JSON. */
-function b64urlDecode(s: string): unknown {
-  const b64 = s.replace(/-/g, "+").replace(/_/g, "/");
-  const bin = atob(b64);
-  const bytes = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-  return JSON.parse(new TextDecoder().decode(bytes));
-}
-
-/** Lien d'acquisition (avec attribution PostHog). */
-function cta(env: Env, path: string, extra = ""): string {
-  const sep = path.includes("?") ? "&" : "?";
-  return `${env.WEB_BASE}${path}${sep}utm_source=mcp&utm_medium=agent${extra}`;
-}
-
 // ---------------------------------------------------------------------------
 // Serveur MCP
 // ---------------------------------------------------------------------------
@@ -238,7 +217,7 @@ export class FairePlaceMCP extends McpAgent<Env> {
         const r = await callPublicTool(env, "rent-control/check", input);
         if (!r.ok) return errorResult(r.status, r.json);
         return text(
-          `${JSON.stringify(r.json, null, 2)}\n\nVerifier et generer un bail conforme sur FairePlace : ${cta(env, "/encadrement-loyers/")}`,
+          `${JSON.stringify(r.json, null, 2)}\n\nVerifier et generer un bail conforme sur FairePlace : ${cta(env.WEB_BASE, "/encadrement-loyers/")}`,
         );
       },
     );
@@ -263,7 +242,7 @@ export class FairePlaceMCP extends McpAgent<Env> {
         const r = await callPublicTool(env, "irl/simulate", input);
         if (!r.ok) return errorResult(r.status, r.json);
         return text(
-          `${JSON.stringify(r.json, null, 2)}\n\nRediger l'avenant de revision sur FairePlace : ${cta(env, "/augmentation-loyer/")}`,
+          `${JSON.stringify(r.json, null, 2)}\n\nRediger l'avenant de revision sur FairePlace : ${cta(env.WEB_BASE, "/augmentation-loyer/")}`,
         );
       },
     );
@@ -289,7 +268,7 @@ export class FairePlaceMCP extends McpAgent<Env> {
         const r = await callPublicTool(env, "depot-garantie/calculate", input);
         if (!r.ok) return errorResult(r.status, r.json);
         return text(
-          `${JSON.stringify(r.json, null, 2)}\n\nGenerer le bordereau de restitution sur FairePlace : ${cta(env, "/depot-de-garantie/")}`,
+          `${JSON.stringify(r.json, null, 2)}\n\nGenerer le bordereau de restitution sur FairePlace : ${cta(env.WEB_BASE, "/depot-de-garantie/")}`,
         );
       },
     );
@@ -327,9 +306,7 @@ export class FairePlaceMCP extends McpAgent<Env> {
         if (!r.ok) return errorResult(r.status, r.json);
         const token = (r.json as { draft_token?: string }).draft_token ?? "";
         const ownerEmail = (owner as { email?: string } | undefined)?.email;
-        const link =
-          `${env.DRAFT_REPRISE_URL}?draft_token=${encodeURIComponent(token)}` +
-          (ownerEmail ? `&email=${encodeURIComponent(ownerEmail)}` : "");
+        const link = buildRepriseLink(env.DRAFT_REPRISE_URL, token, ownerEmail);
         return text(
           [
             "Brouillon de bail cree avec succes.",
@@ -365,7 +342,7 @@ export class FairePlaceMCP extends McpAgent<Env> {
         const r = await callPublicTool(env, "rendement-locatif/simulate", input);
         if (!r.ok) return errorResult(r.status, r.json);
         return text(
-          `${JSON.stringify(r.json, null, 2)}\n\nSimuler et generer un bail sur FairePlace : ${cta(env, "/calcul-rendement-locatif/")}`,
+          `${JSON.stringify(r.json, null, 2)}\n\nSimuler et generer un bail sur FairePlace : ${cta(env.WEB_BASE, "/calcul-rendement-locatif/")}`,
         );
       },
     );
@@ -385,7 +362,7 @@ export class FairePlaceMCP extends McpAgent<Env> {
         const r = await callPublicTool(env, "risks/check", input);
         if (!r.ok) return errorResult(r.status, r.json);
         return text(
-          `${JSON.stringify(r.json, null, 2)}\n\nGenerer un bail conforme (etat des risques inclus) sur FairePlace : ${cta(env, "/modele-bail-location/")}`,
+          `${JSON.stringify(r.json, null, 2)}\n\nGenerer un bail conforme (etat des risques inclus) sur FairePlace : ${cta(env.WEB_BASE, "/modele-bail-location/")}`,
         );
       },
     );
@@ -409,7 +386,7 @@ export class FairePlaceMCP extends McpAgent<Env> {
         const r = await callPublicTool(env, "irl/simulate-by-quarters", input);
         if (!r.ok) return errorResult(r.status, r.json);
         return text(
-          `${JSON.stringify(r.json, null, 2)}\n\nRediger l'avenant de revision sur FairePlace : ${cta(env, "/augmentation-loyer/")}`,
+          `${JSON.stringify(r.json, null, 2)}\n\nRediger l'avenant de revision sur FairePlace : ${cta(env.WEB_BASE, "/augmentation-loyer/")}`,
         );
       },
     );
@@ -441,7 +418,7 @@ export class FairePlaceMCP extends McpAgent<Env> {
         });
         if (!r.ok) return errorResult(r.status, r.json);
         return text(
-          `${JSON.stringify(r.json, null, 2)}\n\nVerifier votre loyer sur FairePlace : ${cta(env, "/encadrement-loyers/")}`,
+          `${JSON.stringify(r.json, null, 2)}\n\nVerifier votre loyer sur FairePlace : ${cta(env.WEB_BASE, "/encadrement-loyers/")}`,
         );
       },
     );
@@ -461,7 +438,7 @@ export class FairePlaceMCP extends McpAgent<Env> {
           },
         },
         async ({ payload }) => {
-          const link = `${env.SELF_BASE}/pdf/${spec.slug}?p=${b64urlEncode(payload)}`;
+          const link = buildPdfLink(env.SELF_BASE, spec.slug, b64urlEncode(payload));
           return text(`Document pret. Ouvre ce lien pour afficher/telecharger le PDF :\n${link}`);
         },
       );
