@@ -3,10 +3,10 @@
   "name": "com.faireplace/public-tools",
   "description": "French rental tools: create & e-sign a lease, rent control, IRL, deposit, receipts (France).",
   "status": "active",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "repository": {
-    "url": "https://gitlab.com/thinky1/public-mcp",
-    "source": "gitlab"
+    "url": "https://github.com/ykarmouta/faireplace-public-mcp",
+    "source": "github"
   },
   "websiteUrl": "https://faireplace.com",
   "remotes": [
