@@ -60,7 +60,7 @@ Quel dépôt de garantie puis-je demander ?
    (ou coller le contenu du fichier). 6 opérations apparaissent : checkRentControl,
    simulateIrl, calculateDeposit, simulateRentalYield, checkAddressRisks, createLeaseDraft.
 3. **Privacy policy** (obligatoire pour un GPT public avec Actions) :
-   `https://faireplace.com/mentions-legales/`  (⚠️ vérifier l'URL exacte de ta page
+   `https://faireplace.com/politique-confidentialite/` (page privacy vérifiée, HTTP 200).
    confidentialité/mentions légales ; OpenAI exige une URL valide).
 
 ## Capacités
