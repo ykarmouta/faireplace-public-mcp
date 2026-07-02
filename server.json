@@ -1,5 +1,5 @@
 {
-  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-07-09/server.schema.json",
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "com.faireplace/public-tools",
   "description": "Outils location France : bail, encadrement loyers, IRL, depot, quittance, EDL - pour agents IA.",
   "status": "active",
