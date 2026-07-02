@@ -12,7 +12,7 @@
 ## 1. Registres MCP (le canal principal)
 Soumettre le serveur (nom : `faireplace-public-tools`, URL : `https://mcp.faireplace.com/mcp`, transport : Streamable HTTP, auth : none).
 
-- [ ] **Registre officiel MCP** — https://registry.modelcontextprotocol.io — publier via la CLI `mcp-publisher` + un `server.json` (schéma officiel). Le plus important.
+- [x] **Registre officiel MCP** — PUBLIÉ 2026-07-02 (com.faireplace/public-tools v0.1.0) — https://registry.modelcontextprotocol.io — publier via la CLI `mcp-publisher` + un `server.json` (schéma officiel). Le plus important.
 - [ ] **Smithery** — https://smithery.ai — soumission via le site / lien GitHub.
 - [ ] **mcp.so** — https://mcp.so/submit — annuaire le plus fréquenté.
 - [ ] **Glama** — https://glama.ai/mcp/servers — annuaire + scan qualité.
