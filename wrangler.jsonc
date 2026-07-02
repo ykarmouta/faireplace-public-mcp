@@ -33,8 +33,10 @@
     "API_BASE": "https://api.faireplace.com/api",
     // Base du site pour les liens d'appel a l'action (acquisition)
     "WEB_BASE": "https://faireplace.com",
-    // Route de la landing qui echange le draft_token (a confirmer / ajuster)
-    "WEB_DRAFT_PATH": "/creer-un-bail"
+    // Reprise du brouillon : le worker pose le cookie draft_token puis redirige.
+    "DRAFT_REPRISE_URL": "https://mcp.faireplace.com/r",
+    // Cible de redirection apres pose du cookie (app -> DraftIngestionBridge).
+    "APP_SIGNUP_URL": "https://app.faireplace.com/sign-up"
   },
   "observability": { "enabled": true }
 }

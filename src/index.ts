@@ -27,7 +27,8 @@ interface RateLimit {
 interface Env {
   API_BASE: string; // https://api.faireplace.com/api
   WEB_BASE: string; // https://faireplace.com
-  WEB_DRAFT_PATH: string; // /creer-un-bail
+  DRAFT_REPRISE_URL: string; // https://mcp.faireplace.com/r
+  APP_SIGNUP_URL: string; // https://app.faireplace.com/sign-up
   MCP_OBJECT: DurableObjectNamespace;
   RATE_LIMITER: RateLimit;
 }
@@ -142,7 +143,7 @@ export class FairePlaceMCP extends McpAgent<Env> {
         const r = await callPublicTool(env, "irl/simulate", input);
         if (!r.ok) return errorResult(r.status, r.json);
         return text(
-          `${JSON.stringify(r.json, null, 2)}\n\nRediger l'avenant de revision sur FairePlace : ${cta(env, "/revision-loyer/")}`,
+          `${JSON.stringify(r.json, null, 2)}\n\nRediger l'avenant de revision sur FairePlace : ${cta(env, "/augmentation-loyer/")}`,
         );
       },
     );
@@ -205,7 +206,10 @@ export class FairePlaceMCP extends McpAgent<Env> {
         const r = await callPublicTool(env, "bail-draft", { owner, logement, lease });
         if (!r.ok) return errorResult(r.status, r.json);
         const token = (r.json as { draft_token?: string }).draft_token ?? "";
-        const link = cta(env, env.WEB_DRAFT_PATH, `&draft_token=${encodeURIComponent(token)}`);
+        const ownerEmail = (owner as { email?: string } | undefined)?.email;
+        const link =
+          `${env.DRAFT_REPRISE_URL}?draft_token=${encodeURIComponent(token)}` +
+          (ownerEmail ? `&email=${encodeURIComponent(ownerEmail)}` : "");
         return text(
           [
             "Brouillon de bail cree avec succes.",
@@ -234,6 +238,25 @@ export default {
         "FairePlace public MCP server. Endpoint MCP (Streamable HTTP) : /mcp",
         { status: 200, headers: { "content-type": "text/plain; charset=utf-8" } },
       );
+    }
+
+    // --- Reprise du brouillon (le maillon de conversion agent -> signature) ---
+    // L'utilisateur clique le lien fourni par l'agent -> on pose le cookie
+    // draft_token sur .faireplace.com (domaine parent, autorise depuis
+    // mcp.faireplace.com) puis on redirige vers l'inscription, ou l'app
+    // (DraftIngestionBridge) echange le brouillon a la connexion.
+    if (url.pathname === "/r" || url.pathname === "/reprendre-mon-bail") {
+      const token = url.searchParams.get("draft_token") ?? "";
+      const email = url.searchParams.get("email");
+      const dest = email
+        ? `${env.APP_SIGNUP_URL}?email=${encodeURIComponent(email)}`
+        : env.APP_SIGNUP_URL;
+      const headers: Record<string, string> = { Location: dest, "cache-control": "no-store" };
+      if (token) {
+        headers["Set-Cookie"] =
+          `draft_token=${encodeURIComponent(token)}; Domain=.faireplace.com; Path=/; Secure; SameSite=None; Max-Age=1800`;
+      }
+      return new Response(null, { status: 302, headers });
     }
 
     // Garde-fou : rate-limit par IP (100 req / 60 s). Protege l'API en aval
