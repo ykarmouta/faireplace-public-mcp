@@ -27,11 +27,53 @@ interface RateLimit {
 interface Env {
   API_BASE: string; // https://api.faireplace.com/api
   WEB_BASE: string; // https://faireplace.com
+  SELF_BASE: string; // https://mcp.faireplace.com
   DRAFT_REPRISE_URL: string; // https://mcp.faireplace.com/r
   APP_SIGNUP_URL: string; // https://app.faireplace.com/sign-up
   MCP_OBJECT: DurableObjectNamespace;
   RATE_LIMITER: RateLimit;
 }
+
+// --- Generateurs de PDF (endpoints qui renvoient application/pdf) ---------
+// Chaque tool encode son payload en base64url dans un lien /pdf/<slug>?p=... ;
+// au clic, le worker POST vers l'endpoint et streame le PDF (aucun stockage).
+interface PdfToolSpec {
+  name: string;
+  slug: string; // chemin sous /public/tools/, ex "quittance/generate"
+  title: string;
+  description: string;
+}
+
+const PDF_TOOLS: PdfToolSpec[] = [
+  { name: "generate_quittance", slug: "quittance/generate", title: "Generer une quittance de loyer (PDF)",
+    description: "Genere une quittance de loyer (ou un recu si paiement partiel). Champs typiques : landlord_name, landlord_address, tenant_name, property_address, month (ex 'avril 2026'), rent, charges, paid." },
+  { name: "generate_etat_des_lieux", slug: "etat-des-lieux/generate", title: "Generer un etat des lieux (PDF)",
+    description: "Genere un etat des lieux semi-rempli a imprimer (decret 2016-382). Champs typiques : landlord_name, property_type, tenant_names, rooms, property_address." },
+  { name: "generate_conge", slug: "conge/generate", title: "Generer un conge / preavis (PDF)",
+    description: "Genere une lettre de conge (bailleur ou locataire). Champs typiques : landlord_name, tenant_name, property_address, reason, effective_date." },
+  { name: "generate_cautionnement", slug: "cautionnement/generate", title: "Generer un acte de cautionnement (PDF)",
+    description: "Genere un acte de cautionnement (garant). Champs typiques : guarantor_name, tenant_name, landlord_name, property_address, rent, duration." },
+  { name: "generate_avenant", slug: "avenant/generate", title: "Generer un avenant au bail (PDF)",
+    description: "Genere un avenant au bail. Champs typiques : landlord_name, tenant_name, property_address, object (objet de l'avenant), effective_date." },
+  { name: "generate_resiliation_amiable", slug: "resiliation-amiable/generate", title: "Generer une resiliation amiable (PDF)",
+    description: "Genere un accord de resiliation amiable du bail. Champs typiques : landlord_name, tenant_name, property_address, end_date." },
+  { name: "generate_relance_impaye", slug: "relance-impaye/generate", title: "Generer une relance d'impaye (PDF)",
+    description: "Genere une lettre de relance pour loyer impaye. Champs typiques : landlord_name, tenant_name, property_address, amount_due, period." },
+  { name: "generate_inventaire_mobilier", slug: "inventaire-mobilier/generate", title: "Generer un inventaire du mobilier (PDF)",
+    description: "Genere un inventaire du mobilier (bail meuble). Champs typiques : property_address, rooms/items." },
+  { name: "generate_notice_information", slug: "notice-information/generate", title: "Generer la notice d'information (PDF)",
+    description: "Genere la notice d'information annexe obligatoire du bail (loi ALUR). Champs typiques : lease_type." },
+  { name: "generate_reparations_locatives", slug: "reparations-locatives/generate", title: "Generer la liste des reparations locatives (PDF)",
+    description: "Genere la liste des reparations locatives a la charge du locataire (decret 87-712). Peu ou pas de champs requis." },
+  { name: "generate_grille_vetuste", slug: "grille-vetuste/generate", title: "Generer une grille de vetuste (PDF)",
+    description: "Genere une grille de vetuste. Peu ou pas de champs requis." },
+  { name: "generate_charges_recuperables", slug: "charges-recuperables/generate", title: "Generer la liste des charges recuperables (PDF)",
+    description: "Genere la liste des charges recuperables (decret 87-713). Peu ou pas de champs requis." },
+  { name: "generate_bordereau_restitution", slug: "depot-garantie/bordereau", title: "Generer un bordereau de restitution du depot (PDF)",
+    description: "Genere le bordereau de restitution du depot de garantie. Champs typiques : landlord_name, tenant_name, property_address, deposit_amount, retentions." },
+];
+
+const PDF_SLUGS = new Set(PDF_TOOLS.map((t) => t.slug));
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -95,6 +137,23 @@ async function callPublicToolGet(
     /* texte brut */
   }
   return { ok: res.ok, status: res.status, json };
+}
+
+/** Encode un objet JSON en base64url (pour le passer dans un lien /pdf). */
+function b64urlEncode(obj: unknown): string {
+  const bytes = new TextEncoder().encode(JSON.stringify(obj));
+  let bin = "";
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+/** Decode un base64url en objet JSON. */
+function b64urlDecode(s: string): unknown {
+  const b64 = s.replace(/-/g, "+").replace(/_/g, "/");
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return JSON.parse(new TextDecoder().decode(bytes));
 }
 
 /** Lien d'acquisition (avec attribution PostHog). */
@@ -346,6 +405,27 @@ export class FairePlaceMCP extends McpAgent<Env> {
         );
       },
     );
+
+    // -- 9..N. Generateurs de PDF : renvoient un lien /pdf a ouvrir --
+    for (const spec of PDF_TOOLS) {
+      this.server.registerTool(
+        spec.name,
+        {
+          title: spec.title,
+          description: `${spec.description} Renvoie un lien a ouvrir pour afficher/telecharger le PDF.`,
+          inputSchema: {
+            payload: z
+              .object({})
+              .passthrough()
+              .describe("Objet contenant les champs du document (voir la description du tool)."),
+          },
+        },
+        async ({ payload }) => {
+          const link = `${env.SELF_BASE}/pdf/${spec.slug}?p=${b64urlEncode(payload)}`;
+          return text(`Document pret. Ouvre ce lien pour afficher/telecharger le PDF :\n${link}`);
+        },
+      );
+    }
   }
 }
 
@@ -381,6 +461,39 @@ export default {
           `draft_token=${encodeURIComponent(token)}; Domain=.faireplace.com; Path=/; Secure; SameSite=None; Max-Age=1800`;
       }
       return new Response(null, { status: 302, headers });
+    }
+
+    // --- Generation PDF a la demande, cote NAVIGATEUR ----------------------
+    // On sert une petite page HTML qui POST vers l'endpoint public depuis le
+    // navigateur (comme le wizard). Un proxy serveur Worker->API meme-zone est
+    // bloque (522) sur les endpoints binaires ; le fetch navigateur, lui, passe
+    // (CORS autorise .faireplace.com). Aucun stockage : le PDF est un blob local.
+    if (url.pathname.startsWith("/pdf/")) {
+      const slug = decodeURIComponent(url.pathname.slice("/pdf/".length));
+      if (!PDF_SLUGS.has(slug)) {
+        return new Response("Document inconnu.", { status: 404 });
+      }
+      const p = url.searchParams.get("p") ?? "";
+      const html =
+        `<!doctype html><html lang="fr"><head><meta charset="utf-8">` +
+        `<meta name="viewport" content="width=device-width,initial-scale=1">` +
+        `<title>FairePlace — document</title>` +
+        `<style>html,body{margin:0;height:100%;font-family:system-ui,sans-serif}#m{padding:2rem;color:#333}</style>` +
+        `</head><body><div id="m">Génération du document…</div><script>` +
+        `(async function(){var API=${JSON.stringify(env.API_BASE)},SLUG=${JSON.stringify(slug)},P=${JSON.stringify(p)};` +
+        `function dec(s){s=s.replace(/-/g,'+').replace(/_/g,'/');var b=atob(s);var u=new Uint8Array(b.length);` +
+        `for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return JSON.parse(new TextDecoder().decode(u));}` +
+        `try{var payload=P?dec(P):{};` +
+        `var r=await fetch(API+'/public/tools/'+SLUG,{method:'POST',headers:{'content-type':'application/json',accept:'application/pdf'},body:JSON.stringify(payload)});` +
+        `if(!r.ok){var t=await r.text();document.getElementById('m').textContent='Erreur '+r.status+' : '+t;return;}` +
+        `var blob=await r.blob();var u=URL.createObjectURL(blob);` +
+        `document.body.innerHTML='<embed style="position:fixed;inset:0;width:100%;height:100%;border:0" type="application/pdf" src="'+u+'">';` +
+        `}catch(e){document.getElementById('m').textContent='Erreur : '+e.message;}})();` +
+        `</script></body></html>`;
+      return new Response(html, {
+        status: 200,
+        headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" },
+      });
     }
 
     // Garde-fou : rate-limit par IP (100 req / 60 s). Protege l'API en aval

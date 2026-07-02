@@ -33,6 +33,8 @@
     "API_BASE": "https://api.faireplace.com/api",
     // Base du site pour les liens d'appel a l'action (acquisition)
     "WEB_BASE": "https://faireplace.com",
+    // Base du worker lui-meme (liens /pdf et /r)
+    "SELF_BASE": "https://mcp.faireplace.com",
     // Reprise du brouillon : le worker pose le cookie draft_token puis redirige.
     "DRAFT_REPRISE_URL": "https://mcp.faireplace.com/r",
     // Cible de redirection apres pose du cookie (app -> DraftIngestionBridge).
