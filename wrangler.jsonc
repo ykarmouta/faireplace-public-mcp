@@ -40,5 +40,10 @@
     // Cible de redirection apres pose du cookie (app -> DraftIngestionBridge).
     "APP_SIGNUP_URL": "https://app.faireplace.com/sign-up"
   },
-  "observability": { "enabled": true }
+  // Logs et traces exportés vers Grafana Cloud (destinations OTLP du compte Cloudflare).
+  "observability": {
+    "enabled": true,
+    "logs": { "enabled": true, "destinations": ["grafana-logs"] },
+    "traces": { "enabled": true, "destinations": ["grafana-traces"] }
+  }
 }
