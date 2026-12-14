@@ -1,0 +1,130 @@
+/**
+ * The same tools over plain HTTP, for clients that speak OpenAPI rather than
+ * MCP (ChatGPT GPT Actions): POST /api/tools/<name> with the tool's arguments
+ * as the JSON body. The schema, the validation and the handler are the MCP
+ * tool's own, so the two can never drift apart.
+ */
+import { z } from "zod";
+import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import type { Env } from "./env";
+import type { ToolResult } from "./lib/mcp";
+import { VERSION, SERVER_TITLE } from "./config";
+import { registerTools } from "./tools";
+
+type Handler = (...args: unknown[]) => Promise<ToolResult>;
+export interface ToolDef {
+  name: string;
+  config: { title?: string; description?: string; inputSchema?: z.ZodObject<any>; annotations?: { readOnlyHint?: boolean } };
+  handler: Handler;
+}
+
+let defs: ToolDef[] | null = null;
+
+/** Every tool as registerTools declares it, recorded once per isolate. */
+export function toolDefs(env: Env): ToolDef[] {
+  if (defs) return defs;
+  const found: ToolDef[] = [];
+  const recorder = {
+    registerTool(name: string, config: Omit<ToolDef["config"], "inputSchema"> & { inputSchema?: unknown }, handler: Handler) {
+      // The SDK takes a zod object or a raw shape ({ field: z.string() }): keep one form here.
+      const raw = config.inputSchema;
+      const inputSchema = raw === undefined ? undefined : raw instanceof z.ZodType ? (raw as z.ZodObject<any>) : z.object(raw as z.ZodRawShape);
+      found.push({ name, config: { ...config, inputSchema }, handler });
+    },
+  };
+  registerTools(recorder as unknown as McpServer, env);
+  defs = found;
+  return found;
+}
+
+const CORS = {
+  "access-control-allow-origin": "*",
+  "access-control-allow-methods": "POST, OPTIONS",
+  "access-control-allow-headers": "Content-Type",
+};
+
+function json(status: number, body: unknown): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...CORS },
+  });
+}
+
+export async function handleRest(request: Request, env: Env, name: string): Promise<Response> {
+  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { ...CORS, "access-control-max-age": "86400" } });
+  if (request.method !== "POST") return json(405, { ok: false, message: "POST attendu." });
+  const def = toolDefs(env).find((d) => d.name === name);
+  if (!def) return json(404, { ok: false, message: `Outil inconnu : ${name}.` });
+  let body: unknown = {};
+  try {
+    const raw = await request.text();
+    body = raw.trim() ? JSON.parse(raw) : {};
+  } catch {
+    return json(400, { ok: false, message: "Corps JSON illisible." });
+  }
+  let out: ToolResult;
+  if (def.config.inputSchema) {
+    const parsed = def.config.inputSchema.safeParse(body);
+    if (!parsed.success) return json(400, { ok: false, message: `Arguments invalides :\n${z.prettifyError(parsed.error)}` });
+    out = await def.handler(parsed.data, {});
+  } else {
+    out = await def.handler({});
+  }
+  return json(out.isError ? 422 : 200, {
+    ok: !out.isError,
+    message: out.content[0]?.text ?? "",
+    data: out.structuredContent ?? null,
+  });
+}
+
+const RESULT_SCHEMA = {
+  type: "object",
+  properties: {
+    ok: { type: "boolean" },
+    message: { type: "string", description: "Résumé en français, à montrer à l'utilisateur (liens compris)." },
+    data: { type: ["object", "null"], description: "Les données de l'API FairePlace." },
+  },
+};
+
+function shorten(s: string | undefined, max: number): string {
+  if (!s) return "";
+  if (s.length <= max) return s;
+  const cut = s.slice(0, max - 1);
+  return `${cut.slice(0, Math.max(cut.lastIndexOf(". "), cut.lastIndexOf(" ")))}…`;
+}
+
+/** OpenAPI 3.1 of the REST mirror, for a ChatGPT GPT Action (one domain, one action). */
+export function buildOpenApi(env: Env): Record<string, unknown> {
+  const paths: Record<string, unknown> = {};
+  for (const d of toolDefs(env)) {
+    const schema = d.config.inputSchema
+      ? (({ $schema, ...rest }) => rest)(z.toJSONSchema(d.config.inputSchema, { io: "input" }) as Record<string, unknown>)
+      : { type: "object", properties: {} };
+    paths[`/api/tools/${d.name}`] = {
+      post: {
+        operationId: d.name,
+        summary: d.config.title,
+        // GPT Actions cut operation descriptions at 300 characters.
+        description: shorten(d.config.description, 300),
+        "x-openai-isConsequential": !d.config.annotations?.readOnlyHint,
+        requestBody: { required: true, content: { "application/json": { schema } } },
+        responses: {
+          "200": { description: "Résultat", content: { "application/json": { schema: RESULT_SCHEMA } } },
+          "400": { description: "Arguments invalides", content: { "application/json": { schema: RESULT_SCHEMA } } },
+          "422": { description: "Refus de l'API ou du droit : le message dit quoi corriger", content: { "application/json": { schema: RESULT_SCHEMA } } },
+        },
+      },
+    };
+  }
+  return {
+    openapi: "3.1.0",
+    info: {
+      title: SERVER_TITLE,
+      version: VERSION,
+      description:
+        "Free tools for residential renting in France, the same as the MCP server https://mcp.faireplace.com/mcp: create a lease to e-sign (advanced eIDAS signature), rent control, IRL rent revision, security deposit, rental yield, address risks, and rent documents as PDF links. Amounts in euros. Answers in French.",
+    },
+    servers: [{ url: env.SELF_BASE }],
+    paths,
+  };
+}

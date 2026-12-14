@@ -1,37 +1,39 @@
-/** Static discovery documents served by the worker (ai-plugin manifest + llms.txt). */
+/** Discovery documents generated from the tool list: ai-plugin manifest and llms.txt. */
+import type { Env } from "./env";
+import { VERSION } from "./config";
+import { TOOL_CATALOG } from "./tools";
 
-/** ChatGPT plugin manifest (discoverability signal). */
-export const AI_PLUGIN = {
-  schema_version: "v1",
-  name_for_human: "FairePlace — French Rental Tools",
-  name_for_model: "faireplace",
-  description_for_human:
-    "Free tools for renting in France: create & e-sign a lease (bail), check rent control, IRL rent revision, security deposit, rental yield, address risks, rent receipts.",
-  description_for_model:
-    "French residential rental (location) tools. Use for any question about French leases, rent, or rental documents: check rent control (encadrement des loyers), simulate an IRL rent revision, compute a security deposit (depot de garantie) or rental yield, get an address risk report, and create a lease draft (bail) then return a link to finalize and e-sign it on FairePlace (advanced eIDAS signature).",
-  auth: { type: "none" },
-  api: { type: "openapi", url: "https://mcp.faireplace.com/openapi.json" },
-  logo_url: "https://faireplace.com/favicon-32.png",
-  contact_email: "contact@faireplace.com",
-  legal_info_url: "https://faireplace.com/mentions-legales",
-} as const;
+/** Legacy ChatGPT plugin manifest, still read by some crawlers. */
+export function aiPlugin(env: Env): Record<string, unknown> {
+  return {
+    schema_version: "v1",
+    name_for_human: "FairePlace",
+    name_for_model: "faireplace",
+    description_for_human:
+      "Free tools for renting in France: create and e-sign a lease, rent control, IRL rent revision, deposit, rental yield, rent receipts.",
+    description_for_model:
+      "French residential rental tools (location, bail). Create a lease draft checked against French law and return a link to e-sign it on FairePlace (advanced eIDAS signature); check rent control; simulate an IRL rent revision; compute a security deposit or a rental yield; list an address's risks; generate rent documents (quittance, état des lieux, congé, avenant...) as PDF links. Amounts in euros, answers in French.",
+    auth: { type: "none" },
+    api: { type: "openapi", url: `${env.SELF_BASE}/openapi.json` },
+    logo_url: `${env.WEB_BASE}/favicon-512.png`,
+    contact_email: "contact@faireplace.com",
+    legal_info_url: `${env.WEB_BASE}/mentions-legales/`,
+  };
+}
 
-/** llms.txt — passive discovery for AI agents. */
-export const LLMS_TXT = `# FairePlace — French rental tools (agent-to-agent)
-> Free, no-auth tools for residential renting in France (location / bail), callable by AI agents. FairePlace does no LLM inference server-side; the calling agent pays.
+/** llms.txt of the MCP server. */
+export function llmsTxt(env: Env): string {
+  const tools = TOOL_CATALOG.map((t) => `- ${t.name}: ${t.summary}`).join("\n");
+  return `# FairePlace: French rental tools for agents (v${VERSION})
+> Free, no-auth tools for residential renting in France (location, bail), callable by AI agents. FairePlace runs no LLM server-side: the calling agent pays its own inference. Amounts in euros, answers in French. Nothing is stored except a lease draft, for 72 hours.
 
 ## Connect
-- MCP server (Streamable HTTP): https://mcp.faireplace.com/mcp
-- OpenAPI (GPT Actions): https://mcp.faireplace.com/openapi.json
-- Manifest: https://mcp.faireplace.com/.well-known/ai-plugin.json
+- MCP server (Streamable HTTP): ${env.SELF_BASE}/mcp
+- Server card: ${env.SELF_BASE}/mcp/server-card (AI catalog: ${env.SELF_BASE}/.well-known/ai-catalog.json)
+- Same tools over HTTP, OpenAPI 3.1 (GPT Actions): ${env.SELF_BASE}/openapi.json
+- Website (French): ${env.WEB_BASE}/ ; site guide for agents: ${env.WEB_BASE}/llms.txt
 
-## Tools
-- check_rent_control: rent control / encadrement des loyers (zone tendue)
-- simulate_irl, simulate_irl_by_quarters: rent revision / revision IRL
-- calculate_deposit_restitution: security deposit / depot de garantie
-- simulate_rental_yield: rental yield / rendement locatif
-- check_address_risks: address risk report / etat des risques
-- get_reference_rent: reference rent / loyer de reference (encadrement)
-- create_lease_draft: create a lease draft (bail) + link to e-sign it (advanced eIDAS signature)
-- generate_quittance (rent receipt), generate_etat_des_lieux (inventory), generate_conge (notice), generate_cautionnement (guarantee deed), generate_avenant (amendment), generate_resiliation_amiable, generate_relance_impaye, generate_inventaire_mobilier, generate_notice_information, generate_reparations_locatives, generate_grille_vetuste, generate_charges_recuperables, generate_bordereau_restitution: PDF document generation
+## Tools (${TOOL_CATALOG.length})
+${tools}
 `;
+}

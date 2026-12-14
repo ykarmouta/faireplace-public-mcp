@@ -17,3 +17,5 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+      # Fails when the public API has moved since src/generated/api-schemas.ts
+      - run: npm run check:api

@@ -30,14 +30,14 @@
   ],
   "vars": {
     // Base de l'API Rust (outils publics no-auth, deterministes, sans LLM)
-    "API_BASE": "https://api.faireplace.com/api",
+    "API_BASE": "https://api.faireplace.com/api/v1",
     // Base du site pour les liens d'appel a l'action (acquisition)
     "WEB_BASE": "https://faireplace.com",
     // Base du worker lui-meme (liens /pdf et /r)
     "SELF_BASE": "https://mcp.faireplace.com",
-    // Reprise du brouillon : le worker pose le cookie draft_token puis redirige.
+    // Reprise du brouillon : redirection vers l'app, jeton dans l'adresse (cookie Lax en secours).
     "DRAFT_REPRISE_URL": "https://mcp.faireplace.com/r",
-    // Cible de redirection apres pose du cookie (app -> DraftIngestionBridge).
+    // Cible de la redirection (app -> DraftIngestionBridge, qui lit le jeton).
     "APP_SIGNUP_URL": "https://app.faireplace.com/sign-up"
   },
   // Logs et traces exportés vers Grafana Cloud (destinations OTLP du compte Cloudflare).

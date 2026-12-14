@@ -6,6 +6,7 @@
 - Serveur MCP (Streamable HTTP) : `https://mcp.faireplace.com/mcp`
 - OpenAPI (GPT Actions / Custom GPT) : `https://mcp.faireplace.com/openapi.json`
 - Manifest plugin : `https://mcp.faireplace.com/.well-known/ai-plugin.json`
+- Server card (SEP-2127, extension `io.modelcontextprotocol/server-card`, depuis la v0.4.0 du 14/12/2026) : `https://mcp.faireplace.com/mcp/server-card`, type `application/mcp-server-card+json`, CORS et ETag comme le demande la spécification. Découverte par domaine : `https://faireplace.com/.well-known/ai-catalog.json` et `https://mcp.faireplace.com/.well-known/ai-catalog.json` (`application/ai-catalog+json`). Le `$schema` de la carte pointe vers `static.modelcontextprotocol.io/schemas/v1/server-card.schema.json`, valeur exigée par la spécification même si l'adresse répondait 404 le 14/12/2026 (problème connu, ouvert).
 - Index : `https://mcp.faireplace.com/llms.txt`
 - Mentionné dans le `llms.txt` de la landing (à déployer côté faireplace-landing).
 
@@ -15,7 +16,7 @@ Soumettre le serveur (nom : `faireplace-public-tools`, URL : `https://mcp.fairep
 - [x] **Registre officiel MCP** — PUBLIÉ 2026-07-02 (com.faireplace/public-tools v0.1.0) — https://registry.modelcontextprotocol.io — publier via la CLI `mcp-publisher` + un `server.json` (schéma officiel). Le plus important.
 - [ ] **Smithery** — n'ingère PAS le registre officiel ; publication = compte + smithery.yaml + build. Fit faible (serveur remote déjà hébergé). Basse priorité.
 - [ ] **mcp.so** — https://mcp.so/submit — annuaire le plus fréquenté.
-- [x] **Glama** — LISTÉ (auto depuis registre officiel) : connector Healthy, 21 tools introspectés — https://glama.ai/mcp/connectors/com.faireplace/public-tools
+- [x] **Glama** — LISTÉ (auto depuis registre officiel) : connector Healthy, 21 tools introspectés (24 depuis la v0.4.0) — https://glama.ai/mcp/connectors/com.faireplace/public-tools
 - [ ] **PulseMCP** — https://www.pulsemcp.com — crawl auto + soumission manuelle.
 - [x] **Awesome MCP Servers** — PR ouverte 2026-07-02 : https://github.com/punkpeye/awesome-mcp-servers/pull/9093
 - [ ] **Cursor Directory** — https://cursor.directory/mcp — soumission.

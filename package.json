@@ -1,6 +1,6 @@
 {
   "name": "faireplace-public-mcp",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -10,8 +10,10 @@
     "start": "wrangler dev",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "sync:api": "node scripts/sync-api-schemas.mjs",
+    "check:api": "node scripts/sync-api-schemas.mjs --check",
     "test:watch": "vitest",
-    "cf-typegen": "wrangler types",
+    "cf-typegen": "wrangler types --strict-vars=false",
     "inspect": "npx @modelcontextprotocol/inspector@latest"
   },
   "dependencies": {
@@ -24,6 +26,7 @@
     "@cloudflare/workers-types": "^5.20261125.1",
     "typescript": "^5.6.3",
     "vitest": "^3.2.7",
-    "wrangler": "^4.168.0"
+    "wrangler": "^4.168.0",
+    "yaml": "^2.9.1"
   }
 }
