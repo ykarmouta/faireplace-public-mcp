@@ -224,3 +224,37 @@ describe("findings of bail-data", () => {
     expect(T1.safeParse(d).success).toBe(true);
   });
 });
+
+describe("what the app's sending page would ask", () => {
+  it("passes the fiscal identifier, written the way landlords copy it", async () => {
+    const { fiscalDigits } = await import("../src/tools/lease-draft");
+    expect(fiscalDigits("12 34 56 78 90 12")).toBe("123456789012");
+    expect(fiscalDigits("1234.5678-9012")).toBe("123456789012");
+    expect(fiscalDigits("12345")).toBeNull();
+    const p = { type: "Appartement" as const, street: "12 rue de la Monnaie", postal_code: "35000", city: "Rennes", area: 42, fiscal_identifier: "1234 5678 9012" };
+    const d = buildLeaseDraft(base({ property: p }), ctx) as any;
+    expect(d.logement.fiscal_identifier).toBe("123456789012");
+    expect(T1.safeParse(d).success).toBe(true);
+  });
+
+  it("refuses a fiscal identifier that is not 12 digits, instead of printing a wrong one", () => {
+    const p = { type: "Appartement" as const, street: "12 rue de la Monnaie", postal_code: "35000", city: "Rennes", area: 42, fiscal_identifier: "12345" };
+    expect(() => checkRules(base({ property: p }))).toThrow(/12 chiffres/);
+  });
+
+  it("a first rental answers the 18-month question, whatever the energy class", () => {
+    const p = { type: "Appartement" as const, street: "12 rue de la Monnaie", postal_code: "35000", city: "Rennes", area: 42, dpe_class: "C" as const, first_rental: true };
+    const d = buildLeaseDraft(base({ property: p }), ctx) as any;
+    expect(d.lease.premiere_location).toBe(true);
+  });
+
+  it("lists what is left, tenant without mobile and fiscal identifier included", async () => {
+    const { stillToGive } = await import("../src/tools/lease-draft");
+    const left = stillToGive(base({ tenants: [{ first_name: "Thomas", last_name: "Renard", email: "t@example.org" }] }));
+    expect(left[0]).toContain("identifiant fiscal");
+    expect(left.join(" ; ")).toContain("le mobile de Thomas Renard (sans eux, sa fiche de locataire reste à créer dans l'app)");
+    expect(left.join(" ; ")).toContain("18 derniers mois");
+    const done = stillToGive(base({ previous_rent: 700, property: { type: "Appartement", street: "1 rue A", postal_code: "35000", city: "Rennes", area: 42, fiscal_identifier: "123456789012", dpe_class: "D" } }));
+    expect(done.join(" ; ")).not.toMatch(/identifiant fiscal|18 derniers mois/);
+  });
+});

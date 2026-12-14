@@ -139,6 +139,13 @@ export const leaseDraftInput = z.object({
       postal_code: postalCode,
       city: z.string().min(1).max(100),
       address_complement: z.string().max(200).optional().describe("Bâtiment, étage, porte"),
+      fiscal_identifier: z
+        .string()
+        .max(30)
+        .optional()
+        .describe(
+          "Identifiant fiscal du logement, 12 chiffres : mention obligatoire du bail (art. 3 de la loi du 6 juillet 1989), l'app le demande avant l'envoi. Le bailleur le trouve sur impots.gouv.fr, espace particulier, rubrique « Biens immobiliers ».",
+        ),
       area: z.number().positive().max(10000).describe("Surface habitable en m²"),
       main_room_area: z
         .number()
@@ -170,7 +177,9 @@ export const leaseDraftInput = z.object({
       first_rental: z
         .boolean()
         .optional()
-        .describe("Logement classé F ou G : jamais loué auparavant (seul cas qui dispense du loyer du précédent locataire)"),
+        .describe(
+          "Le logement n'a jamais été loué. Vrai, l'app ne demande plus s'il a été loué dans les 18 derniers mois ; pour un logement classé F ou G, c'est le seul cas qui dispense du dernier loyer du précédent locataire (art. 17, II). S'il a été loué dans les 18 derniers mois, donner plutôt previous_rent.",
+        ),
     })
     .describe("Le logement loué"),
   tenants: z
@@ -236,8 +245,19 @@ function isOver(c: RentCheck | null): c is RentCheck & { reference_rent: NonNull
 }
 
 /** The law's refusals that need no API call. */
+/** The 12 digits of a fiscal identifier, spaces, dots and dashes removed (as the website does); null otherwise. */
+export function fiscalDigits(v: string | undefined): string | null {
+  const c = String(v ?? "").replace(/[\s.\-\u00A0\u202F]/g, "");
+  return /^\d{12}$/.test(c) ? c : null;
+}
+
 export function checkRules(i: LeaseDraftInput): void {
   const charges = i.charges ?? 0;
+  if (i.property.fiscal_identifier && !fiscalDigits(i.property.fiscal_identifier)) {
+    throw new DraftRefusal(
+      "property.fiscal_identifier : l'identifiant fiscal du logement compte 12 chiffres (impots.gouv.fr, espace particulier, « Biens immobiliers »). Le corriger, ou le retirer : l'app le demandera.",
+    );
+  }
   if (i.lease_kind === "mobilite") {
     if (!i.duration_months) throw new DraftRefusal("Bail mobilité : donner duration_months, la durée du bail, de 1 à 10 mois (art. 25-14).");
     if (!i.mobility_reason) throw new DraftRefusal(`Bail mobilité : donner mobility_reason, la situation du locataire (${MOBILITY_REASONS.join(", ")}) (art. 25-12).`);
@@ -318,6 +338,7 @@ export function buildLeaseDraft(i: LeaseDraftInput, ctx: DraftContext): Record<s
     place_category: null,
     place_legal_regime: (p.copropriete ?? p.type === "Appartement") ? "copropriete" : "monopropriete",
     area: p.area,
+    fiscal_identifier: fiscalDigits(p.fiscal_identifier),
     address: {
       street_name: street.name,
       street_number: street.number,
@@ -403,7 +424,10 @@ export function buildLeaseDraft(i: LeaseDraftInput, ctx: DraftContext): Record<s
   if (i.previous_rent != null) lease.previous_tenant_last_rent = i.previous_rent;
   if (i.previous_rent_paid_on) lease.previous_tenant_last_payment_date = i.previous_rent_paid_on;
   if (i.previous_rent_revised_on) lease.previous_tenant_last_revision_date = i.previous_rent_revised_on;
-  if ((p.dpe_class === "F" || p.dpe_class === "G") && p.first_rental != null) lease.premiere_location = p.first_rental;
+  // Unlike the website (which asks it in F and G only), sent for any class: the
+  // server reads `true` as "not rented in the last 18 months" (V5.161.0), the
+  // question the app would otherwise ask before the sending.
+  if (p.first_rental != null) lease.premiere_location = p.first_rental;
 
   if (kind === "mobilite") {
     lease.mobility_reason = i.mobility_reason ?? null;
@@ -508,6 +532,7 @@ export const T1 = z
         place_category: opt(s),
         place_legal_regime: opt(z.enum(["copropriete", "monopropriete"])),
         area: n.positive(),
+        fiscal_identifier: opt(s.regex(/^\d{12}$/)),
         number_of_room: opt(n.int()),
         main_room_surface: opt(n.positive()),
         main_room_ceiling_height: opt(n.positive().lt(10)),
@@ -655,13 +680,18 @@ export function findings(j: BailData): Array<{ alert: boolean; text: string }> {
 /** What the app will still ask before the signature. */
 export function stillToGive(i: LeaseDraftInput): string[] {
   const out: string[] = [];
+  if (!fiscalDigits(i.property.fiscal_identifier)) out.push("l'identifiant fiscal du logement (12 chiffres, sur impots.gouv.fr)");
   if (!i.owner.phone) out.push("le mobile du bailleur (code de signature)");
   if (!i.owner.street) out.push("le domicile du bailleur");
   for (const t of i.tenants) {
-    const missing = [!t.email && "e-mail", !t.phone && "mobile"].filter(Boolean);
-    if (missing.length) out.push(`${missing.join(" et ")} de ${t.first_name} ${t.last_name}`);
+    const missing = [!t.email && "l'e-mail", !t.phone && "le mobile"].filter(Boolean);
+    if (missing.length) out.push(`${missing.join(" et ")} de ${t.first_name} ${t.last_name} (sans eux, sa fiche de locataire reste à créer dans l'app)`);
   }
-  if (!i.property.dpe_class) out.push("le diagnostic de performance énergétique (DPE)");
+  if (i.previous_rent == null && i.property.first_rental !== true) {
+    out.push("si le logement a été loué dans les 18 derniers mois (et alors le dernier loyer)");
+  }
+  out.push(i.property.dpe_class ? "le DPE en PDF, avec sa date" : "le diagnostic de performance énergétique (DPE)");
+  out.push("l'état des risques (ERP) s'il concerne la commune");
   return out;
 }
 
