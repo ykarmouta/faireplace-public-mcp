@@ -11,6 +11,7 @@
 | PulseMCP | Fiche créée depuis le registre, affiche la 0.3.0. Soumissions fermées depuis le 03/09. | Rien : suit le registre |
 | Glama | Fiche « connector » créée depuis le registre. | Rien : suit le registre |
 | Grok Build (ex-Cursor) | Fiche publiée le 19/12 : https://grok-build.directory/plugins/faireplace-french-rental-tools | Fait |
+| Annuaire des connecteurs Claude | Soumis le 19/12, en cours d'examen. | Attendre l'e-mail d'Anthropic (section 5) |
 | Cline | Pas de fiche. Aucune contribution extérieure intégrée depuis mars 2026. | Facultatif (section 3) |
 | mcp.so | Pas de fiche. Inscription payante uniquement : 69 $ ou 99 $. | À décider (section 4) |
 | awesome-mcp-servers | PR #9093 fermée sans fusion le 08/10 (inactivité). Le mainteneur demande une fiche Glama « Server » avec badge de score. | Plus tard |
@@ -113,6 +114,28 @@ Fiche prête si on tente le nouveau dépôt (les `install.args` sont à vérifie
 - Champs : URL du serveur et nom. Pas de description, de logo ni de catégorie.
 - Prix : 69 $ (« Standard Listing ») ou 99 $ (« Launch Boost »), paiement unique. Connexion par e-mail.
 - L'ancienne voie gratuite (issues GitHub `chatmcp/mcpso`) ne reçoit plus de réponse.
+
+## 5. Annuaire des connecteurs Claude
+
+Soumis le 19/12/2026 depuis le compte Claude d'Yvan, en cours d'examen. Suivi : https://claude.ai/directory/manage/faireplace. Anthropic écrit au contact principal de la soumission.
+
+- Portail : https://claude.ai/directory/manage, « Nouvelle soumission », puis « Connecteur MCP ». Sept étapes : source, contenu, fiche, essais, données, conformité, envoi.
+- Le serveur doit d'abord être ajouté comme connecteur personnalisé dans le compte. Le bouton « Ajouter un connecteur personnalisé » de l'étape 1 le fait.
+- Documentation publique exigée : https://aide.faireplace.com/demarrage/utiliser-faireplace-dans-claude/
+- Ce que le portail contrôle :
+  - `annotations.title` sur chaque outil, sinon une remarque par outil ;
+  - aucune description d'outil, ni de paramètre, ne parle d'un autre outil ou ne donne de consigne au modèle (case de conformité). Le test `no description names another tool` le garde ;
+  - lecture et écriture déclarées : seul `create_lease_draft` écrit, d'après les annotations.
+- Fiche envoyée :
+  - nom `FairePlace`, auteur FairePlace, entreprise ThinkyLab SAS ;
+  - catégories Legal, Financial Services, Productivity ;
+  - support contact@faireplace.com ;
+  - API propriétaire, pas de données de santé, pas de contenu sponsorisé. Les remarques signalent les liens vers nos pages en fin de résultat, dont celui des tarifs dans le résultat du bail.
+- Résumé (146 car.) : `French residential lettings: rent caps, IRL rent reviews, deposit rules, rental yield, 13 legal documents in PDF and a lease ready to sign online.`
+- Pièges :
+  - les réponses ne vivent que dans l'onglet du formulaire : le fermer efface tout ;
+  - le portail garde la liste d'outils en cache. Après un déploiement, utiliser le connecteur dans une conversation Claude, puis repartir d'un nouveau formulaire.
+- Après publication : badge « Vérifié » et changements de la fiche publiée sur demande à directory@anthropic.com.
 
 ## Usage constaté le 19/12/2026
 
