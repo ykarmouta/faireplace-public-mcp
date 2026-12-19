@@ -1,0 +1,106 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "faireplace",
+  "version": "0.4.2",
+  "description": "Rules, official data and documents for renting out a home in France.",
+  "author": {
+    "name": "FairePlace",
+    "email": "contact@faireplace.com",
+    "url": "https://faireplace.com"
+  },
+  "homepage": "https://faireplace.com",
+  "repository": "https://github.com/ykarmouta/faireplace-public-mcp",
+  "license": "MIT",
+  "keywords": [
+    "france",
+    "real-estate",
+    "rental",
+    "lease",
+    "rent-control",
+    "legal",
+    "documents",
+    "e-signature"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "FairePlace",
+        "shortDescription": "Renting out a home in France",
+        "longDescription": "FairePlace gives ChatGPT the rules and official data a landlord needs to let a home in France. Every answer is computed by the FairePlace API, not guessed.\n\nWhat it does:\n- Rent control (encadrement des loyers): check a rent at an address against the legal cap, get the reference rent of a quarter, list the controlled territories.\n- Rent review (révision du loyer, IRL): latest INSEE index and its history, new rent from the legal formula.\n- Security deposit (dépôt de garantie): legal cap, return deadline, deductions and late-return penalty.\n- Rental yield: gross and net yield, French tax regimes compared (micro-foncier, réel, micro-BIC, LMNP).\n- Address risks: natural and technological risks recorded for the town.\n- 13 documents in PDF: rent receipt (quittance), inventory of fixtures (état des lieux), notice to quit (congé), unpaid rent reminder, lease amendment (avenant), termination agreement, furniture inventory, guarantor deed (acte de cautionnement), deposit return letter, information notice, tenant repairs, depreciation grid, recoverable charges.\n- Lease (bail): an unfurnished, furnished, student or mobility lease, checked against rent control, the deposit cap and the charges rules. The result is a link valid 72 hours. The landlord opens it in FairePlace, signs in or creates an account, reviews the lease and sends it for advanced electronic signature (eIDAS). Nothing is signed or sent from the chat.\n\nWho it is for: private landlords and letting agents who rent out homes in France.\n\nLimits: French residential law only (loi n° 89-462 du 6 juillet 1989). Rent control covers the territories the server lists. Results are in French. The tools compute and draft; they do not replace personal legal advice.\n\nNo sign-in needed. FairePlace receives only the data a tool needs, never the conversation. Calculation and document data are not stored, and lease drafts expire after 72 hours.\n\nPublished by FairePlace (ThinkyLab SAS, France).",
+        "developerName": "ThinkyLab SAS",
+        "category": "Productivity",
+        "websiteURL": "https://faireplace.com",
+        "supportURL": "https://faireplace.com/contact/",
+        "privacyPolicyURL": "https://faireplace.com/politique-confidentialite/",
+        "termsOfServiceURL": "https://faireplace.com/cguv/",
+        "defaultPrompt": [
+          "Un loyer de 950 € pour 42 m² au 12 rue de la Roquette à Paris, est-ce légal ?",
+          "Quel est le dernier IRL publié par l'INSEE ?",
+          "Rédige un bail vide pour mon appartement à Lyon."
+        ],
+        "logo": "./assets/logo.png",
+        "composerIcon": "./assets/logo.png"
+      },
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Rent control check for an address in Paris.",
+              "prompt": "Is a rent of €950 a month, excluding charges, legal for an unfurnished 42 m² two-room flat built before 1946 at 12 rue de la Roquette, 75011 Paris?",
+              "tools_triggered": "check_rent_control",
+              "expected_behavior": "Gives the 2026 reference rents of the Roquette quarter (27.3, 32.8 and 19.1 €/m²), the ceiling for 42 m² (€1,377.60) and says that €950 is within it, with the prefectoral order as source. The tool answers in French."
+            },
+            {
+              "description": "Latest rent reference index (IRL).",
+              "prompt": "What is the latest rent reference index (IRL) published by INSEE?",
+              "tools_triggered": "get_latest_irl",
+              "expected_behavior": "Gives the latest quarter and value (T3-2026 = 148.06 when written), its publication date and its change over a year, with the INSEE source link."
+            },
+            {
+              "description": "Yearly rent revision with the official IRL values.",
+              "prompt": "My rent is €900 excluding charges and my lease uses the third-quarter IRL. What is the new rent from 1 December 2026?",
+              "tools_triggered": "simulate_irl_by_quarters",
+              "expected_behavior": "Looks up IRL T3-2025 and T3-2026 and gives a new rent of €914.14 from 1 December 2026: €14.14 more a month, 1.57 %. ChatGPT may call get_latest_irl first."
+            },
+            {
+              "description": "Rent receipt as a PDF link.",
+              "prompt": "Make the November 2026 rent receipt: landlord Claire Durand, 5 rue de la Paix, 75002 Paris; tenant Paul Martin; flat at 12 rue de la Roquette, 75011 Paris; rent €900 plus €80 charges, paid in full.",
+              "tools_triggered": "generate_quittance",
+              "expected_behavior": "Returns a link to view and download the November 2026 receipt (€980 paid: €900 rent and €80 charges). The data travels in the link's fragment and is not stored."
+            },
+            {
+              "description": "Lease draft to review and sign in FairePlace.",
+              "prompt": "Draft an unfurnished lease starting 1 February 2027 for a 42 m² two-room flat built before 1946 at 12 rue de la Roquette, 75011 Paris: rent €950 plus €80 charges, deposit €950. Landlord: Claire Durand, claire.durand@example.com, 5 rue de la Paix, 75002 Paris. Tenant: Paul Martin.",
+              "tools_triggered": "create_lease_draft",
+              "expected_behavior": "Checks the rent against the Paris cap and the deposit against the one-month limit, then returns a link valid 72 hours. The link opens FairePlace, where the landlord signs in or creates an account and finds the lease ready to review and send for e-signature. Nothing is signed from the chat. If a required detail is missing, the tool names it and ChatGPT asks for it."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Property search is not offered.",
+              "prompt": "Find me a two-bedroom flat to rent in Paris for under €1,500 a month."
+            },
+            {
+              "description": "Rental law outside France is not covered.",
+              "prompt": "Is my rent in Berlin legal under the German rent brake (Mietpreisbremse)?"
+            },
+            {
+              "description": "No tool applies to a personal message.",
+              "prompt": "Write a short thank-you note to my landlord for fixing the heating."
+            }
+          ]
+        },
+        "commerce": false
+      },
+      "publication": {
+        "release_notes": "First submission. 24 tools for renting out a home in France: rent control, IRL rent review, deposit rules, rental yield, address risks, 13 documents in PDF and a lease draft to review and e-sign in FairePlace.",
+        "translations": {
+          "fr-FR": {
+            "subtitle": "Louer un logement en France",
+            "description": "FairePlace donne à ChatGPT les règles et les données officielles dont un bailleur a besoin pour louer un logement en France. Chaque réponse est calculée par l'API FairePlace.\n\nCe que FairePlace permet :\n- Encadrement des loyers : vérifier un loyer à une adresse face au plafond légal, obtenir le loyer de référence d'un quartier, lister les territoires encadrés.\n- Révision du loyer : dernier IRL publié par l'INSEE et son historique, nouveau loyer selon la formule légale.\n- Dépôt de garantie : plafond légal, délai de restitution, retenues et pénalité de retard.\n- Rentabilité locative : rendement brut et net, régimes fiscaux comparés (micro-foncier, réel, micro-BIC, LMNP).\n- Risques d'une adresse : risques naturels et technologiques recensés dans la commune.\n- 13 documents en PDF : quittance, état des lieux, lettre de congé, relance d'impayé, avenant, résiliation amiable, inventaire du mobilier, acte de cautionnement, courrier de restitution du dépôt, notice d'information, réparations locatives, grille de vétusté, charges récupérables.\n- Bail : bail vide, meublé, étudiant ou mobilité, contrôlé face à l'encadrement des loyers, au plafond du dépôt et aux règles des charges. Le résultat est un lien valable 72 heures. Le bailleur l'ouvre dans FairePlace, se connecte ou crée son compte, relit le bail et l'envoie en signature électronique avancée (eIDAS). Rien n'est signé ni envoyé depuis la conversation.\n\nPour qui : bailleurs particuliers et agences qui louent des logements en France.\n\nLimites : droit français du logement uniquement (loi n° 89-462 du 6 juillet 1989). L'encadrement couvre les territoires que l'outil liste. Les outils calculent et rédigent ; ils ne remplacent pas un conseil juridique personnalisé.\n\nSans connexion. FairePlace reçoit seulement les données utiles à l'outil, jamais la conversation. Les données des calculs et des documents ne sont pas conservées, et les brouillons de bail expirent après 72 heures.\n\nPublié par FairePlace (ThinkyLab SAS, France)."
+          }
+        }
+      }
+    }
+  }
+}

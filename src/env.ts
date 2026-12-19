@@ -12,6 +12,7 @@ export interface Env {
   SELF_BASE: string; // https://mcp.faireplace.com
   DRAFT_REPRISE_URL: string; // https://mcp.faireplace.com/r
   APP_SIGNUP_URL: string; // https://app.faireplace.com/sign-up
+  OPENAI_APPS_CHALLENGE?: string; // domain token from OpenAI's plugin portal, public by design; empty until issued
   MCP_OBJECT: DurableObjectNamespace<FairePlaceMCP>;
   RATE_LIMITER: RateLimit;
 }

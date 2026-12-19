@@ -93,3 +93,14 @@ describe("discovery documents", () => {
     expect(j.logo_url).toBe("https://faireplace.com/favicon-512.png");
   });
 });
+
+describe("OpenAI domain verification", () => {
+  it("serves the portal's token as plain text, and nothing until it is set", async () => {
+    expect((await get("/.well-known/openai-apps-challenge"))!.status).toBe(404);
+    const withToken = { ...env, OPENAI_APPS_CHALLENGE: " abc123 " };
+    const r = (await handleRoute(new Request("https://mcp.faireplace.com/.well-known/openai-apps-challenge"), withToken))!;
+    expect(r.status).toBe(200);
+    expect(r.headers.get("content-type")).toBe("text/plain; charset=utf-8");
+    expect(await r.text()).toBe("abc123");
+  });
+});

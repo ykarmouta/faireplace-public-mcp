@@ -14,7 +14,8 @@
     "check:api": "node scripts/sync-api-schemas.mjs --check",
     "test:watch": "vitest",
     "cf-typegen": "wrangler types --strict-vars=false",
-    "inspect": "npx @modelcontextprotocol/inspector@latest"
+    "inspect": "npx @modelcontextprotocol/inspector@latest",
+    "plugin:zip": "rm -f dist/faireplace-openai-plugin.zip && mkdir -p dist && cd openai-plugin && zip -qrX ../dist/faireplace-openai-plugin.zip plugin.json mcp.json assets -x '*.DS_Store'"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",

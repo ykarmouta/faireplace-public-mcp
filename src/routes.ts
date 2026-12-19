@@ -101,6 +101,12 @@ export async function handleRoute(request: Request, env: Env): Promise<Response 
   if (pathname === "/.well-known/ai-plugin.json") {
     return new Response(JSON.stringify(aiPlugin(env)), { headers: { "content-type": "application/json; charset=utf-8", ...PUBLIC } });
   }
+  // OpenAI's plugin portal checks that we own the domain: the exact token, as plain text.
+  if (pathname === "/.well-known/openai-apps-challenge") {
+    const token = env.OPENAI_APPS_CHALLENGE?.trim();
+    if (!token) return new Response("Not found", { status: 404 });
+    return new Response(token, { headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
+  }
   if (pathname === "/llms.txt") {
     return new Response(llmsTxt(env), { headers: { "content-type": "text/plain; charset=utf-8", ...PUBLIC } });
   }

@@ -12,6 +12,7 @@
 | Glama | Fiche « connector » créée depuis le registre. | Rien : suit le registre |
 | Grok Build (ex-Cursor) | Fiche publiée le 19/12 : https://grok-build.directory/plugins/faireplace-french-rental-tools | Fait |
 | Annuaire des connecteurs Claude | Soumis le 19/12, en cours d'examen. | Attendre l'e-mail d'Anthropic (section 5) |
+| ChatGPT (plugins OpenAI) | Paquet prêt le 19/12 (`openai-plugin/`), pas encore envoyé. | Vérification sur platform.openai.com et vidéo de démo (section 6) |
 | Cline | Pas de fiche. Aucune contribution extérieure intégrée depuis mars 2026. | Facultatif (section 3) |
 | mcp.so | Pas de fiche. Inscription payante uniquement : 69 $ ou 99 $. | À décider (section 4) |
 | awesome-mcp-servers | PR #9093 fermée sans fusion le 08/10 (inactivité). Le mainteneur demande une fiche Glama « Server » avec badge de score. | Plus tard |
@@ -43,7 +44,7 @@ C'est la source de PulseMCP, de Glama et des robots d'annuaires. Depuis le 19/12
 
 Pour une nouvelle version :
 
-1. Aligner `version` dans `package.json`, `src/config.ts` et `server.json`, puis déployer le worker (`npm run deploy`).
+1. Aligner `version` dans `package.json`, `src/config.ts`, `server.json` et `openai-plugin/plugin.json`, puis déployer le worker (`npm run deploy`).
 2. Se connecter. La connexion ne dure que 5 minutes :
    ```bash
    mcp-publisher login dns --domain faireplace.com --private-key "$(openssl pkey -in ~/.config/mcp-publisher/mcp-key.pem -noout -text | sed -n '/priv:/,/pub:/p' | sed '1d;$d' | tr -d ' :\n')"
@@ -136,6 +137,21 @@ Soumis le 19/12/2026 depuis le compte Claude d'Yvan, en cours d'examen. Suivi : 
   - les réponses ne vivent que dans l'onglet du formulaire : le fermer efface tout ;
   - le portail garde la liste d'outils en cache. Après un déploiement, utiliser le connecteur dans une conversation Claude, puis repartir d'un nouveau formulaire.
 - Après publication : badge « Vérifié » et changements de la fiche publiée sur demande à directory@anthropic.com.
+
+## 6. ChatGPT (plugins OpenAI)
+
+OpenAI appelle désormais « plugins » les applications de ChatGPT. Un plugin publié entre dans l'annuaire commun à ChatGPT et Codex : on le trouve par son nom ou par un lien direct, et OpenAI seul choisit ceux qu'il met en avant.
+
+- Portail : https://platform.openai.com/plugins, « Upload plugin » avec un fichier ZIP. Le propriétaire de l'organisation peut soumettre.
+- Prérequis :
+  - organisation vérifiée dans ses réglages sur platform.openai.com, au nom de l'entreprise pour publier sous ThinkyLab SAS ;
+  - projet en stockage des données « global » : un projet en stockage UE ne peut pas soumettre de serveur MCP ;
+  - quatre adresses : site, support (`/contact/`), confidentialité et conditions générales (`/cguv/`).
+- Paquet : dossier `openai-plugin/` (`plugin.json`, `mcp.json`, logo de 512 px). `npm run plugin:zip` produit `dist/faireplace-openai-plugin.zip`. Le test `test/openai-plugin.test.ts` garde les limites du portail (nom et sous-titre de 30 caractères, description de 4 000, trois suggestions de 128, cinq cas positifs et trois négatifs) et l'absence de prix ou d'offre dans la fiche.
+- Vérification du domaine : après l'envoi du ZIP, le portail donne un jeton. Le mettre dans `OPENAI_APPS_CHALLENGE` (`wrangler.jsonc`) et déployer : le worker le sert sur https://mcp.faireplace.com/.well-known/openai-apps-challenge.
+- Vidéo de démo obligatoire, par un lien accessible aux examinateurs. Sans offre ChatGPT Business ou Enterprise, on ne peut pas ajouter le serveur dans ChatGPT : la filmer dans le Playground d'OpenAI, qui demande du crédit API.
+- Règles à surveiller : pas de vente de service numérique dans le plugin, pas de prix mis en avant, des résultats limités à ce qui répond à la demande. Expliquer qu'une fonction est payante, avec un lien vers une page qui présente les tarifs, reste permis.
+- Après publication : OpenAI relit le serveur chaque jour. Changer l'adresse du serveur oblige à soumettre un nouveau plugin.
 
 ## Usage constaté le 19/12/2026
 

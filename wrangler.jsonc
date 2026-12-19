@@ -38,7 +38,10 @@
     // Reprise du brouillon : redirection vers l'app, jeton dans l'adresse (cookie Lax en secours).
     "DRAFT_REPRISE_URL": "https://mcp.faireplace.com/r",
     // Cible de la redirection (app -> DraftIngestionBridge, qui lit le jeton).
-    "APP_SIGNUP_URL": "https://app.faireplace.com/sign-up"
+    "APP_SIGNUP_URL": "https://app.faireplace.com/sign-up",
+    // Jeton de vérification du domaine donné par le portail des plugins OpenAI (public par nature).
+    // Vide tant que le portail ne l'a pas donné : la route répond alors 404.
+    "OPENAI_APPS_CHALLENGE": ""
   },
   // Logs et traces exportés vers Grafana Cloud (destinations OTLP du compte Cloudflare).
   "observability": {
