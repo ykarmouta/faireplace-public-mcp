@@ -1,14 +1,38 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "com.faireplace/public-tools",
-  "description": "French rental tools: create & e-sign a lease, rent control, IRL, deposit, receipts (France).",
+  "title": "FairePlace: French rental tools",
+  "description": "French rental tools: draft a lease to e-sign on FairePlace, rent control, IRL, deposit, receipts.",
   "status": "active",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "repository": {
     "url": "https://github.com/ykarmouta/faireplace-public-mcp",
     "source": "github"
   },
   "websiteUrl": "https://faireplace.com",
+  "icons": [
+    {
+      "src": "https://faireplace.com/favicon-512.png",
+      "mimeType": "image/png",
+      "sizes": [
+        "512x512"
+      ]
+    },
+    {
+      "src": "https://faireplace.com/favicon-192.png",
+      "mimeType": "image/png",
+      "sizes": [
+        "192x192"
+      ]
+    },
+    {
+      "src": "https://faireplace.com/favicon.svg",
+      "mimeType": "image/svg+xml",
+      "sizes": [
+        "any"
+      ]
+    }
+  ],
   "remotes": [
     {
       "type": "streamable-http",

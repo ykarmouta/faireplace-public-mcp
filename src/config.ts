@@ -1,5 +1,5 @@
 /** Server identity. Keep VERSION aligned with package.json and server.json. */
-export const VERSION = "0.4.1";
+export const VERSION = "0.4.2";
 
 /** Registry name (reverse DNS), shared by server.json and the server card. */
 export const REGISTRY_NAME = "com.faireplace/public-tools";
@@ -11,7 +11,7 @@ export const SERVER_TITLE = "FairePlace: French rental tools";
 
 /** At most 100 characters: the MCP registry and the server card both cap it there. */
 export const SERVER_DESCRIPTION =
-  "French rental tools: create & e-sign a lease, rent control, IRL, deposit, receipts (France).";
+  "French rental tools: draft a lease to e-sign on FairePlace, rent control, IRL, deposit, receipts.";
 
 export const REPOSITORY_URL = "https://github.com/ykarmouta/faireplace-public-mcp";
 

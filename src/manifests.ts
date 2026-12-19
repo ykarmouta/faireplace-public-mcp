@@ -10,7 +10,7 @@ export function aiPlugin(env: Env): Record<string, unknown> {
     name_for_human: "FairePlace",
     name_for_model: "faireplace",
     description_for_human:
-      "Free tools for renting in France: create and e-sign a lease, rent control, IRL rent revision, deposit, rental yield, rent receipts.",
+      "Free tools for renting in France: draft a lease to e-sign on FairePlace, rent control, IRL rent revision, deposit, rental yield, rent receipts.",
     description_for_model:
       "French residential rental tools (location, bail). Create a lease draft checked against French law and return a link to e-sign it on FairePlace (advanced eIDAS signature); check rent control; simulate an IRL rent revision; compute a security deposit or a rental yield; list an address's risks; generate rent documents (quittance, état des lieux, congé, avenant...) as PDF links. Amounts in euros, answers in French.",
     auth: { type: "none" },

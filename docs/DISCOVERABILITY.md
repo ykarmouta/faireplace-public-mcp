@@ -13,15 +13,17 @@
 ## 1. Registres MCP (le canal principal)
 Soumettre le serveur (nom : `faireplace-public-tools`, URL : `https://mcp.faireplace.com/mcp`, transport : Streamable HTTP, auth : none).
 
-- [x] **Registre officiel MCP** — PUBLIÉ 2026-07-02 (com.faireplace/public-tools v0.1.0) — https://registry.modelcontextprotocol.io — publier via la CLI `mcp-publisher` + un `server.json` (schéma officiel). Le plus important.
-- [ ] **Smithery** — n'ingère PAS le registre officiel ; publication = compte + smithery.yaml + build. Fit faible (serveur remote déjà hébergé). Basse priorité.
-- [ ] **mcp.so** — https://mcp.so/submit — annuaire le plus fréquenté.
-- [x] **Glama** — LISTÉ (auto depuis registre officiel) : connector Healthy, 21 tools introspectés (24 depuis la v0.4.0) — https://glama.ai/mcp/connectors/com.faireplace/public-tools
-- [ ] **PulseMCP** — https://www.pulsemcp.com — crawl auto + soumission manuelle.
-- [x] **Awesome MCP Servers** — PR ouverte 2026-07-02 : https://github.com/punkpeye/awesome-mcp-servers/pull/9093
-- [ ] **Cursor Directory** — https://cursor.directory/mcp — soumission.
-- [ ] **Cline MCP Marketplace** — issue/PR sur https://github.com/cline/mcp-marketplace
-- [ ] **mcpservers.org** — liste communautaire.
+État vérifié le 18/12/2026. Détail et champs prêts à coller : `docs/SUBMISSIONS.md`.
+
+- [x] **Registre officiel MCP** : 0.1.0, 0.2.0 et 0.3.0 publiées le 02/07/2026 ; « latest » = 0.3.0. La 0.4.2 (titre, icônes, description corrigée) est à publier. https://registry.modelcontextprotocol.io
+- [ ] **Smithery** : n'ingère pas le registre officiel ; publication = compte + smithery.yaml + build. Basse priorité.
+- [ ] **mcp.so** : inscription payante uniquement depuis 2026 (69 $ ou 99 $). À décider.
+- [x] **Glama** : fiche « connector » créée depuis le registre. https://glama.ai/mcp/connectors/com.faireplace/public-tools
+- [x] **PulseMCP** : fiche créée depuis le registre (affiche la 0.3.0) ; soumissions manuelles fermées depuis le 03/09/2026. https://www.pulsemcp.com/servers/faireplace
+- [ ] **Awesome MCP Servers** : PR #9093 fermée sans fusion le 08/10/2026 (inactivité). Le mainteneur demande une fiche Glama « Server » avec badge de score.
+- [ ] **Grok Build Directory** (ex-Cursor Directory) : formulaire gratuit, connexion GitHub, Google ou X. https://grok-build.directory
+- [ ] **Cline** : ancien dépôt `cline/mcp-marketplace` inactif depuis mars 2026 ; nouveau dépôt `cline/marketplace` sans contribution extérieure intégrée. Facultatif.
+- [ ] **mcpservers.org** : liste communautaire.
 
 ## 2. ChatGPT / GPT Actions (canal grand public)
 - [ ] Créer un **Custom GPT** « Assistant Bail & Location France » qui importe l'OpenAPI `https://mcp.faireplace.com/openapi.json` en **Actions** (auth : none). Le publier dans le GPT Store.
