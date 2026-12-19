@@ -130,7 +130,7 @@ export const DOC_TOOLS: DocTool[] = [
     slug: "depot-garantie/bordereau",
     title: "Security deposit return letter PDF (restitution du dépôt)",
     description:
-      "Letter returning the security deposit to the tenant, with the same rules as calculate_deposit_restitution (cap, deadline, justified deductions, late penalty) and the parties. Amounts in euros. FR : restitution du dépôt de garantie, bordereau.",
+      "Letter returning the security deposit to the tenant, with the parties and the legal rules of art. 22 loi 89-462 (cap, deadline, justified deductions, late penalty). Amounts in euros. FR : restitution du dépôt de garantie, bordereau.",
     page: PAGES.deposit,
     input: "euros",
     label: "Le courrier de restitution",

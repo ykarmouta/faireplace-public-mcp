@@ -165,7 +165,7 @@ export const leaseDraftInput = z.object({
       construction_period: z
         .enum(PERIODES)
         .optional()
-        .describe("Période de construction. Obligatoire dans une commune à loyers encadrés (voir list_rent_control_territories)."),
+        .describe("Période de construction. Obligatoire dans une commune à loyers encadrés."),
       heating: z.enum(["individuel", "collectif"]).optional().describe("Chauffage"),
       hot_water: z.enum(["individuel", "collectif"]).optional().describe("Eau chaude"),
       copropriete: z.boolean().optional().describe("Lot de copropriété (défaut : oui pour un appartement, non sinon)"),

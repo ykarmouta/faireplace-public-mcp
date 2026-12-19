@@ -39,13 +39,13 @@ export function registerIrlTools(server: McpServer, env: Env): void {
       "simulate_irl",
       "irl/simulate",
       "Rent revision with given IRL values (révision de loyer)",
-      "Compute the revised rent from two IRL index values you already know (art. 17-1 loi 89-462): new rent, monthly and yearly increase. Amounts in euros. If you do not know the index values, use simulate_irl_by_quarters. FR : révision de loyer, augmentation de loyer, IRL.",
+      "Compute the revised rent from two IRL index values given as numbers, the old one and the new one (art. 17-1 loi 89-462): new rent, monthly and yearly increase. Amounts in euros. FR : révision de loyer, augmentation de loyer, IRL.",
     ],
     [
       "simulate_irl_by_quarters",
       "irl/simulate-by-quarters",
       "Rent revision, official IRL values looked up (révision de loyer)",
-      "Like simulate_irl, but the server looks up the official INSEE IRL values: give the rent (euros), the lease's reference quarter one year apart (e.g. 'T3-2025' and 'T3-2026'), the effective date and the region. FR : révision de loyer IRL, valeurs INSEE automatiques.",
+      "Compute the revised rent with the official INSEE IRL values, looked up by quarter (art. 17-1 loi 89-462): new rent, monthly and yearly increase. Takes the rent in euros, the lease's reference quarter one year apart (e.g. 'T3-2025' and 'T3-2026'), the effective date and the region. FR : révision de loyer IRL, valeurs INSEE automatiques.",
     ],
   ] as const) {
     server.registerTool(

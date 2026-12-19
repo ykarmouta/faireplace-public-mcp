@@ -27,6 +27,18 @@ describe("tool list", () => {
     }
   });
 
+  it("no description names another tool", () => {
+    // Claude's connector directory asks the publisher to attest that tool descriptions
+    // hold no instructions about other tools; parameter descriptions are read too.
+    const names = defs.map((d) => d.name);
+    for (const d of defs) {
+      const js = d.config.inputSchema ? z.toJSONSchema(d.config.inputSchema, { io: "input" }) : {};
+      const text = `${d.config.description} ${JSON.stringify(js)}`;
+      const named = names.filter((n) => n !== d.name && new RegExp(`\\b${n}\\b`).test(text));
+      expect(named, d.name).toEqual([]);
+    }
+  });
+
   it("only create_lease_draft writes anything", () => {
     const writers = defs.filter((d) => !d.config.annotations?.readOnlyHint).map((d) => d.name);
     expect(writers).toEqual(["create_lease_draft"]);

@@ -86,12 +86,12 @@ export function registerRentTools(server: McpServer, env: Env): void {
     {
       title: "Reference rent of a rent-controlled area (loyer de référence)",
       description:
-        "Reference rent, upper and lower bounds (EUR/m²) of a rent-controlled area, by room count, construction period and furnishing. Give the area name (as check_rent_control returns it) or an address. FR : loyer de référence, loyer de référence majoré, encadrement des loyers.",
+        "Reference rent, upper and lower bounds (EUR/m²) of a rent-controlled area, by room count, construction period and furnishing. Give the area name (administrative quarter or zone, e.g. 'Roquette' in Paris) or an address. FR : loyer de référence, loyer de référence majoré, encadrement des loyers.",
       inputSchema: {
         quarter: z
           .string()
           .optional()
-          .describe("Nom du quartier ou de la zone, tel que check_rent_control le rend (administrative_quarter), ex. 'Roquette' (Paris). Sans lui, donner address et postal_code."),
+          .describe("Nom du quartier administratif ou de la zone d'encadrement, ex. 'Roquette' (Paris). Sans lui, donner address et postal_code."),
         address: z.string().optional().describe("Adresse du logement, ex. '12 rue de la Roquette' (si le quartier n'est pas connu)"),
         postal_code: z.string().regex(/^\d{5}$/).optional().describe("Code postal, avec address"),
         room_count: z.number().int().min(1).max(20).describe("Nombre de pièces principales"),
