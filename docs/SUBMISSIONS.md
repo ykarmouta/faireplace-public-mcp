@@ -114,7 +114,14 @@ Fiche prête si on tente le nouveau dépôt (les `install.args` sont à vérifie
 - Prix : 69 $ (« Standard Listing ») ou 99 $ (« Launch Boost »), paiement unique. Connexion par e-mail.
 - L'ancienne voie gratuite (issues GitHub `chatmcp/mcpso`) ne reçoit plus de réponse.
 
-## Usage constaté le 18/12/2026
+## Usage constaté le 19/12/2026
 
-- Grafana, 23 derniers jours : plus de 25 000 requêtes POST sur `/mcp`, presque toutes venues de robots d'annuaires et de sondes de disponibilité (SentinelOracle, mcpbeat, HostedMCPBot, Glama, musedirectory…). Aucun client Claude, ChatGPT, Cursor ou VS Code identifié par son user-agent.
-- PostHog : aucune visite marquée `utm_source=mcp` depuis juillet. Soit personne n'a ouvert un lien du MCP, soit le marquage se perd à l'arrivée sur le site : à vérifier.
+Le suivi fonctionne, c'est l'usage réel qui manque : sur les 23 derniers jours, aucun humain n'est allé jusqu'au bout.
+
+- Logs Grafana : plus de 25 000 requêtes POST sur `/mcp`, presque toutes venues de robots d'annuaires et de sondes de disponibilité (SentinelOracle, mcpbeat, HostedMCPBot, Glama, musedirectory…). Aucun client Claude, ChatGPT, Cursor ou VS Code.
+- Traces Grafana : environ 300 appels à l'API. 37 % viennent de robots qui se nomment (KitScout, rokmcp, BrickBlue…). Presque tout le reste tient en 4 rafales de 10 à 40 sessions en une heure, du 11 au 14/12, avec des clients Python et Node génériques. Les 4 brouillons de bail créés viennent de ces clients.
+- Liens de brouillon (`/r`) et documents (`/pdf/`) : 13 et 2 ouvertures, toutes par des robots ou des scripts.
+- PostHog : aucune visite marquée `utm_source=mcp` depuis juillet. Le marquage arrive pourtant intact : les 19 pages visées répondent sans redirection, et le site compte les visites même sans consentement aux cookies.
+- Le lien de brouillon `/r` transmet désormais `utm_source=mcp&utm_medium=agent` à la page d'inscription. Avant, une inscription venue du MCP apparaissait comme un accès direct dans PostHog. L'appli retire seulement le jeton de l'adresse et garde ces paramètres.
+
+Pour refaire la mesure : Loki (`url_path`, `user_agent_original`), Tempo (appels vers `api.faireplace.com`, user agent de la requête parente) et PostHog (projet 142089).

@@ -1,9 +1,12 @@
 /** Pure builders for the outbound links (acquisition CTAs + conversion tunnel). */
 
-/** Acquisition CTA link with PostHog attribution (utm_source=mcp). */
+/** PostHog attribution carried by every link the MCP hands out. */
+export const MCP_UTM = { utm_source: "mcp", utm_medium: "agent" } as const;
+
+/** Acquisition CTA link with PostHog attribution (MCP_UTM). */
 export function cta(webBase: string, path: string, extra = ""): string {
   const sep = path.includes("?") ? "&" : "?";
-  return `${webBase}${path}${sep}utm_source=mcp&utm_medium=agent${extra}`;
+  return `${webBase}${path}${sep}${new URLSearchParams(MCP_UTM).toString()}${extra}`;
 }
 
 /**

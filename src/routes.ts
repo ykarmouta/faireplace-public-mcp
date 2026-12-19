@@ -5,7 +5,7 @@ import { aiPlugin, llmsTxt } from "./manifests";
 import { serverCard, aiCatalog, serveDiscoveryJson, SERVER_CARD_TYPE, AI_CATALOG_TYPE } from "./server-card";
 import { handleRest, buildOpenApi } from "./rest";
 import { DOC_SLUGS } from "./tools/documents";
-import { cta } from "./lib/links";
+import { cta, MCP_UTM } from "./lib/links";
 
 const PUBLIC = { "access-control-allow-origin": "*", "cache-control": "public, max-age=3600" };
 
@@ -122,6 +122,10 @@ export async function handleRoute(request: Request, env: Env): Promise<Response 
       dest.searchParams.set("draft_token", token);
       headers["set-cookie"] = `draft_token=${token}; Domain=.faireplace.com; Path=/; Secure; SameSite=Lax; Max-Age=${DRAFT_TTL_SECONDS}`;
     }
+    // Same attribution as the site links. Without it, a sign-up from the MCP
+    // looks direct in PostHog: this redirect drops the referrer, and the app
+    // removes only the token from its address, so these tags reach analytics.
+    for (const [key, value] of Object.entries(MCP_UTM)) dest.searchParams.set(key, value);
     headers.location = dest.toString();
     return new Response(null, { status: 302, headers });
   }

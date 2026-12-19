@@ -47,10 +47,10 @@ describe("server card", () => {
 
 describe("/r, the draft resume link", () => {
   const TOKEN = "0123456789abcdef0123456789abcdef";
-  it("hands the token to the app in the address, with a Lax cookie that lives 72 hours", async () => {
+  it("hands the token to the app in the address, tagged for PostHog, with a Lax cookie that lives 72 hours", async () => {
     const r = (await get(`/r?draft_token=${TOKEN}&email=a%40b.fr`))!;
     expect(r.status).toBe(302);
-    expect(r.headers.get("location")).toBe(`https://app.faireplace.com/sign-up?draft_token=${TOKEN}`);
+    expect(r.headers.get("location")).toBe(`https://app.faireplace.com/sign-up?draft_token=${TOKEN}&utm_source=mcp&utm_medium=agent`);
     const cookie = r.headers.get("set-cookie")!;
     expect(cookie).toContain(`draft_token=${TOKEN}`);
     expect(cookie).toContain("SameSite=Lax");
@@ -58,9 +58,9 @@ describe("/r, the draft resume link", () => {
     expect(cookie).toContain("Domain=.faireplace.com");
   });
 
-  it("ignores anything that is not a draft token", async () => {
+  it("ignores anything that is not a draft token, and still tags the visit", async () => {
     const r = (await get("/r?draft_token=%3Cscript%3E"))!;
-    expect(r.headers.get("location")).toBe("https://app.faireplace.com/sign-up");
+    expect(r.headers.get("location")).toBe("https://app.faireplace.com/sign-up?utm_source=mcp&utm_medium=agent");
     expect(r.headers.get("set-cookie")).toBeNull();
   });
 });
