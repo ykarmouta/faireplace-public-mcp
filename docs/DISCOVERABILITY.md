@@ -13,15 +13,15 @@
 ## 1. Registres MCP (le canal principal)
 Soumettre le serveur (nom : `faireplace-public-tools`, URL : `https://mcp.faireplace.com/mcp`, transport : Streamable HTTP, auth : none).
 
-État vérifié le 18/12/2026. Détail et champs prêts à coller : `docs/SUBMISSIONS.md`.
+État vérifié le 19/12/2026. Détail et champs prêts à coller : `docs/SUBMISSIONS.md`.
 
-- [x] **Registre officiel MCP** : 0.1.0, 0.2.0 et 0.3.0 publiées le 02/07/2026 ; « latest » = 0.3.0. La 0.4.2 (titre, icônes, description corrigée) est à publier. https://registry.modelcontextprotocol.io
+- [x] **Registre officiel MCP** : 0.4.2 publiée le 19/12/2026 (titre, icônes, description corrigée), version « latest ». Les 0.1.0 à 0.3.0 datent du 02/07/2026. https://registry.modelcontextprotocol.io
 - [ ] **Smithery** : n'ingère pas le registre officiel ; publication = compte + smithery.yaml + build. Basse priorité.
 - [ ] **mcp.so** : inscription payante uniquement depuis 2026 (69 $ ou 99 $). À décider.
 - [x] **Glama** : fiche « connector » créée depuis le registre. https://glama.ai/mcp/connectors/com.faireplace/public-tools
 - [x] **PulseMCP** : fiche créée depuis le registre (affiche la 0.3.0) ; soumissions manuelles fermées depuis le 03/09/2026. https://www.pulsemcp.com/servers/faireplace
 - [ ] **Awesome MCP Servers** : PR #9093 fermée sans fusion le 08/10/2026 (inactivité). Le mainteneur demande une fiche Glama « Server » avec badge de score.
-- [ ] **Grok Build Directory** (ex-Cursor Directory) : formulaire gratuit, connexion GitHub, Google ou X. https://grok-build.directory
+- [x] **Grok Build Directory** (ex-Cursor Directory) : fiche publiée le 19/12/2026, catégorie Finance & Legal. https://grok-build.directory/plugins/faireplace-french-rental-tools
 - [ ] **Cline** : ancien dépôt `cline/mcp-marketplace` inactif depuis mars 2026 ; nouveau dépôt `cline/marketplace` sans contribution extérieure intégrée. Facultatif.
 - [ ] **mcpservers.org** : liste communautaire.
 

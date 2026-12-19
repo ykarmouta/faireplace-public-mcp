@@ -1,4 +1,4 @@
-# Fiches des annuaires MCP (état au 18/12/2026)
+# Fiches des annuaires MCP (état au 19/12/2026)
 
 > Rien ne part tout seul. Chaque envoi se fait depuis ton compte, après relecture.
 > Sources : pages des annuaires, API du registre et dépôts GitHub lus le 18/12/2026.
@@ -7,10 +7,10 @@
 
 | Annuaire | État au 18/12 | Action |
 |---|---|---|
-| Registre officiel | 0.1.0, 0.2.0 et 0.3.0, toutes publiées le 02/07 ; « latest » = 0.3.0. Ni titre ni icône. | Publier la 0.4.2 (section 1) |
+| Registre officiel | 0.4.2 publiée le 19/12, avec titre et icônes ; c'est la version « latest ». | Fait. Prochaines versions : section 1 |
 | PulseMCP | Fiche créée depuis le registre, affiche la 0.3.0. Soumissions fermées depuis le 03/09. | Rien : suit le registre |
 | Glama | Fiche « connector » créée depuis le registre. | Rien : suit le registre |
-| Grok Build (ex-Cursor) | Pas de fiche connue. Annuaire communautaire gratuit. | Formulaire (section 2) |
+| Grok Build (ex-Cursor) | Fiche publiée le 19/12 : https://grok-build.directory/plugins/faireplace-french-rental-tools | Fait |
 | Cline | Pas de fiche. Aucune contribution extérieure intégrée depuis mars 2026. | Facultatif (section 3) |
 | mcp.so | Pas de fiche. Inscription payante uniquement : 69 $ ou 99 $. | À décider (section 4) |
 | awesome-mcp-servers | PR #9093 fermée sans fusion le 08/10 (inactivité). Le mainteneur demande une fiche Glama « Server » avec badge de score. | Plus tard |
@@ -38,23 +38,25 @@ Public, no-auth remote MCP server for residential renting in France (location, b
 
 ## 1. Registre officiel
 
-C'est la source de PulseMCP, de Glama et des robots d'annuaires. La clé privée DNS de juillet n'est plus sur le Mac, et le jeton de connexion a expiré le 02/07.
+C'est la source de PulseMCP, de Glama et des robots d'annuaires. Depuis le 19/12/2026, la clé privée DNS est dans `~/.config/mcp-publisher/mcp-key.pem`, et sa clé publique dans le TXT `v=MCPv1` de `faireplace.com`.
 
-1. Mettre la CLI à jour : `brew upgrade mcp-publisher` (1.7.9 installée, 1.8.37 publiée le 18/12).
-2. Créer une nouvelle clé (OpenSSL 3 de Homebrew, déjà installé) :
+Pour une nouvelle version :
+
+1. Aligner `version` dans `package.json`, `src/config.ts` et `server.json`, puis déployer le worker (`npm run deploy`).
+2. Se connecter. La connexion ne dure que 5 minutes :
    ```bash
-   cd ~/.config/mcp-publisher
-   openssl genpkey -algorithm Ed25519 -out mcp-key.pem && chmod 600 mcp-key.pem
-   echo "v=MCPv1; k=ed25519; p=$(openssl pkey -in mcp-key.pem -pubout -outform DER | tail -c 32 | base64)"
+   mcp-publisher login dns --domain faireplace.com --private-key "$(openssl pkey -in ~/.config/mcp-publisher/mcp-key.pem -noout -text | sed -n '/priv:/,/pub:/p' | sed '1d;$d' | tr -d ' :\n')"
    ```
-3. Cloudflare, zone `faireplace.com`, DNS : remplacer la valeur du TXT `v=MCPv1; k=ed25519; p=ebpiaU1J…` par la ligne affichée. L'ancienne clé ne sert plus à rien sans sa clé privée.
-4. Se connecter, quelques minutes après :
-   ```bash
-   MCP_PRIVATE_KEY="$(openssl pkey -in ~/.config/mcp-publisher/mcp-key.pem -noout -text | sed -n '/priv:/,/pub:/p' | sed '1d;$d' | tr -d ' :\n')" \
-     mcp-publisher login dns --domain faireplace.com
-   ```
-5. Une fois le worker déployé en 0.4.2 : `mcp-publisher publish` depuis le dépôt.
-6. Vérifier : https://registry.modelcontextprotocol.io/v0.1/servers/com.faireplace%2Fpublic-tools/versions/latest
+3. Publier aussitôt, depuis le dépôt : `mcp-publisher publish`.
+4. Vérifier : https://registry.modelcontextprotocol.io/v0.1/servers/com.faireplace%2Fpublic-tools/versions/latest
+
+Si la clé est perdue, en créer une autre avec l'OpenSSL 3 de Homebrew, puis remplacer la valeur du TXT `v=MCPv1` dans Cloudflare par la ligne affichée :
+
+```bash
+cd ~/.config/mcp-publisher
+openssl genpkey -algorithm Ed25519 -out mcp-key.pem && chmod 600 mcp-key.pem
+echo "v=MCPv1; k=ed25519; p=$(openssl pkey -in mcp-key.pem -pubout -outform DER | tail -c 32 | base64)"
+```
 
 Commandes reprises de la doc du registre (`docs/modelcontextprotocol-io/authentication.mdx`).
 
@@ -62,13 +64,13 @@ Commandes reprises de la doc du registre (`docs/modelcontextprotocol-io/authenti
 
 Cursor s'appelle désormais Grok Build. `cursor.directory` redirige vers `grok-build.directory`.
 
-**Annuaire communautaire** (gratuit) : https://grok-build.directory/plugins/new?type=mcp_server
+**Annuaire communautaire** (gratuit) : fiche publiée le 19/12/2026, https://grok-build.directory/plugins/faireplace-french-rental-tools (catégorie Finance & Legal). Formulaire : https://grok-build.directory/plugins/new?type=mcp_server
 
 - Connexion : GitHub, Google ou X.
 - Mode « Manual » :
   - Logo : `favicon-512.png` (1 Mo au plus)
   - Name : `FairePlace: French rental tools`
-  - Description : la description longue
+  - Description : `Public, no-auth MCP server for renting in France (24 tools). Draft a lease checked against French law and e-sign it on FairePlace, check rent control, revise a rent with the IRL, compute deposits and rental yields, and generate rental documents as PDF.`
   - Repository URL, Homepage, Keywords : champs communs
   - Component : type « MCP Server », nom `faireplace`, contenu `{ "url": "https://mcp.faireplace.com/mcp" }`
 - Ensuite : analyse automatique, publication si elle ne signale rien.
