@@ -8,11 +8,27 @@ import { registerDocumentTools, DOC_TOOLS } from "./documents";
 import { registerLeaseDraftTool } from "./lease-draft";
 
 export function registerTools(server: McpServer, env: Env): void {
-  registerLeaseDraftTool(server, env);
-  registerRentTools(server, env);
-  registerIrlTools(server, env);
-  registerMoneyTools(server, env);
-  registerDocumentTools(server, env);
+  const titled = withAnnotationTitles(server);
+  registerLeaseDraftTool(titled, env);
+  registerRentTools(titled, env);
+  registerIrlTools(titled, env);
+  registerMoneyTools(titled, env);
+  registerDocumentTools(titled, env);
+}
+
+/**
+ * Claude's connector directory reads a tool's display name from annotations.title
+ * (ToolAnnotations), not from the top-level title of MCP 2025-06-18. Every tool
+ * declares one title; this copies it into its annotations so both places carry it.
+ * The tool modules call nothing on the server but registerTool.
+ */
+function withAnnotationTitles(server: McpServer): McpServer {
+  const register = server.registerTool as (...args: unknown[]) => unknown;
+  const titled = {
+    registerTool: (name: string, config: { title?: string; annotations?: object }, handler: unknown) =>
+      register.call(server, name, { ...config, annotations: { title: config.title, ...config.annotations } }, handler),
+  };
+  return titled as unknown as McpServer;
 }
 
 /** One line per tool, for llms.txt and the README. A test keeps it equal to what is registered. */

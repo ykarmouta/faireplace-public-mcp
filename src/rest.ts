@@ -14,7 +14,7 @@ import { registerTools } from "./tools";
 type Handler = (...args: unknown[]) => Promise<ToolResult>;
 export interface ToolDef {
   name: string;
-  config: { title?: string; description?: string; inputSchema?: z.ZodObject<any>; annotations?: { readOnlyHint?: boolean } };
+  config: { title?: string; description?: string; inputSchema?: z.ZodObject<any>; annotations?: { title?: string; readOnlyHint?: boolean } };
   handler: Handler;
 }
 

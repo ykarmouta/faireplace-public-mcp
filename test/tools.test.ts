@@ -21,6 +21,8 @@ describe("tool list", () => {
       expect(d.config.title, d.name).toBeTruthy();
       expect(d.config.description!.length, d.name).toBeLessThanOrEqual(700);
       expect(d.config.annotations, d.name).toBeTruthy();
+      // Claude's connector directory reads the display name from annotations.title.
+      expect(d.config.annotations?.title, d.name).toBe(d.config.title);
       expect(d.config.description, d.name).not.toMatch(/[–—]/);
     }
   });
