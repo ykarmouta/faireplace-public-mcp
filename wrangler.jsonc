@@ -39,9 +39,9 @@
     "DRAFT_REPRISE_URL": "https://mcp.faireplace.com/r",
     // Cible de la redirection (app -> DraftIngestionBridge, qui lit le jeton).
     "APP_SIGNUP_URL": "https://app.faireplace.com/sign-up",
-    // Jeton de vérification du domaine donné par le portail des plugins OpenAI (public par nature).
-    // Vide tant que le portail ne l'a pas donné : la route répond alors 404.
-    "OPENAI_APPS_CHALLENGE": ""
+    // Jeton de vérification du domaine donné par le portail des plugins OpenAI (public par nature),
+    // servi sur /.well-known/openai-apps-challenge. Donné le 20/12/2026 pour le plugin FairePlace.
+    "OPENAI_APPS_CHALLENGE": "GBFWhBdZTxCPy-oImLH5LHaGpwPToRn00wdZZ8GCegY"
   },
   // Logs et traces exportés vers Grafana Cloud (destinations OTLP du compte Cloudflare).
   "observability": {
