@@ -1,4 +1,10 @@
-# Custom GPT — « FairePlace · Bail & Location France »
+# Custom GPT — « FairePlace · Bail & Location France » (archivé)
+
+> **Démarche abandonnée, ne plus suivre.** OpenAI a retiré les GPT personnalisés le 11/12/2026, pour toutes les offres (délai jusqu'au 28/02/2027 pour certains comptes Enterprise). Les actions d'un GPT ne se transfèrent pas vers un plugin. Source : https://help.openai.com/en/articles/20001519-custom-gpt-retirement-and-migration-faq
+>
+> La voie pour ChatGPT est le **plugin**, qui utilise le serveur MCP : voir `docs/SUBMISSIONS.md`, section 6.
+>
+> Les textes ci-dessous sont gardés pour mémoire : le nom, la description et les instructions peuvent resservir ailleurs.
 
 Contenu prêt à coller dans **ChatGPT → Explorer/Créer un GPT → Configurer**.
 Le GPT appelle l'OpenAPI public `https://mcp.faireplace.com/openapi.json` (auth : none) : depuis la v0.4.0 (14/12/2026), ce sont les 24 outils du serveur MCP, servis en HTTP simple sur `mcp.faireplace.com/api/tools/<outil>`, avec les mêmes schémas et les mêmes refus.

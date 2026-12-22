@@ -4,7 +4,7 @@
 
 ## Assets déjà en ligne (servis par le worker)
 - Serveur MCP (Streamable HTTP) : `https://mcp.faireplace.com/mcp`
-- OpenAPI (GPT Actions / Custom GPT) : `https://mcp.faireplace.com/openapi.json`
+- OpenAPI (les mêmes outils en HTTP simple, pour un client sans MCP) : `https://mcp.faireplace.com/openapi.json`
 - Manifest plugin : `https://mcp.faireplace.com/.well-known/ai-plugin.json`
 - Server card (SEP-2127, extension `io.modelcontextprotocol/server-card`, depuis la v0.4.0 du 14/12/2026) : `https://mcp.faireplace.com/mcp/server-card`, type `application/mcp-server-card+json`, CORS et ETag comme le demande la spécification. Découverte par domaine : `https://faireplace.com/.well-known/ai-catalog.json` et `https://mcp.faireplace.com/.well-known/ai-catalog.json` (`application/ai-catalog+json`). Le `$schema` de la carte pointe vers `static.modelcontextprotocol.io/schemas/v1/server-card.schema.json`, valeur exigée par la spécification même si l'adresse répondait 404 le 14/12/2026 (problème connu, ouvert).
 - Index : `https://mcp.faireplace.com/llms.txt`
@@ -25,9 +25,9 @@ Soumettre le serveur (nom : `faireplace-public-tools`, URL : `https://mcp.fairep
 - [ ] **Cline** : ancien dépôt `cline/mcp-marketplace` inactif depuis mars 2026 ; nouveau dépôt `cline/marketplace` sans contribution extérieure intégrée. Facultatif.
 - [ ] **mcpservers.org** : liste communautaire.
 
-## 2. ChatGPT / GPT Actions (canal grand public)
-- [ ] Créer un **Custom GPT** « Assistant Bail & Location France » qui importe l'OpenAPI `https://mcp.faireplace.com/openapi.json` en **Actions** (auth : none). Le publier dans le GPT Store.
-- [ ] (Quand ChatGPT active les connecteurs MCP) ajouter `https://mcp.faireplace.com/mcp` comme connecteur.
+## 2. ChatGPT (canal grand public)
+- [ ] **Plugin** (annuaire commun à ChatGPT et Codex) : brouillon importé le 20/12/2026, domaine et organisation vérifiés, 24 outils trouvés. Restent la vidéo de démo et l'envoi. Détail : `docs/SUBMISSIONS.md`, section 6.
+- Custom GPT : abandonné. OpenAI a retiré les GPT personnalisés le 11/12/2026 (https://help.openai.com/en/articles/20001519-custom-gpt-retirement-and-migration-faq).
 
 ## 3. Claude
 - [ ] Ajouter `https://mcp.faireplace.com/mcp` comme **connecteur MCP custom** (Claude Desktop / claude.ai → Settings → Connectors) pour tester en conditions réelles.
@@ -42,5 +42,5 @@ Soumettre le serveur (nom : `faireplace-public-tools`, URL : `https://mcp.fairep
 
 ## Ordre de priorité
 1. Registre officiel MCP + mcp.so + Smithery + Glama (couvre l'essentiel du trafic agent).
-2. Custom GPT (ChatGPT Store = large audience).
+2. Plugin ChatGPT (large audience).
 3. Le reste + optimisation descriptions + mesure.
