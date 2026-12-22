@@ -3,7 +3,9 @@
   "name": "faireplace-public-mcp",
   "main": "src/index.ts",
   "compatibility_date": "2025-06-01",
-  "compatibility_flags": ["nodejs_compat"],
+  // global_fetch_strictly_public : l'API est sur la même zone que ce Worker. Sans lui,
+  // l'appel contourne le proxy de /api/* et part à l'origine : 522 sur /api/tools/*.
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   // Domaine custom (la zone faireplace.com doit etre sur ce compte Cloudflare)
   "routes": [
     { "pattern": "mcp.faireplace.com", "custom_domain": true }
