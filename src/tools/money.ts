@@ -4,7 +4,7 @@ import type { Env } from "../env";
 import { callPublicTool } from "../lib/api";
 import { result, errorResult, centsToEuros } from "../lib/mcp";
 import { cta } from "../lib/links";
-import { apiSchema, eurosInput, eurosToCents } from "../lib/schemas";
+import { apiSchema, eurosFieldName, eurosInput, eurosToCents } from "../lib/schemas";
 import { READ_ONLY, PAGES, frDate, frNumber } from "./common";
 
 type Deposit = {
@@ -59,7 +59,7 @@ export function registerMoneyTools(server: McpServer, env: Env): void {
     },
     async (input) => {
       const r = await callPublicTool(env, depositSlug, eurosToCents(apiSchema(depositSlug), input));
-      if (!r.ok) return errorResult(r.status, r.json);
+      if (!r.ok) return errorResult(r, { fieldName: eurosFieldName(apiSchema(depositSlug)) });
       const d = r.json as Deposit;
       const lines = [
         `Plafond légal du dépôt : ${centsToEuros(d.legal_deposit_cap_cents)}${d.deposit_exceeds_cap ? ` ; le dépôt versé (${centsToEuros(d.deposit_amount_cents)}) le dépasse, l'excédent est à rendre` : " (respecté)"}.`,
@@ -88,7 +88,7 @@ export function registerMoneyTools(server: McpServer, env: Env): void {
     },
     async (input) => {
       const r = await callPublicTool(env, yieldSlug, eurosToCents(apiSchema(yieldSlug), input));
-      if (!r.ok) return errorResult(r.status, r.json);
+      if (!r.ok) return errorResult(r, { fieldName: eurosFieldName(apiSchema(yieldSlug)) });
       const y = r.json as Yield;
       const lines = [
         `Investissement total : ${centsToEuros(y.total_investment_cents)}. Rendement brut ${frNumber(y.gross_yield_percent)} %, net de charges ${frNumber(y.net_yield_percent)} %.`,

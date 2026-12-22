@@ -96,6 +96,25 @@ export function eurosToCents(schema: JsonSchema | undefined, value: unknown): un
   return out;
 }
 
+/**
+ * The API's name for a field (`current_rent_cents`, `parties[0].rent_cents`)
+ * -> the tool's argument, which drops `_cents` where the schema counts in cents.
+ */
+export function eurosFieldName(schema: JsonSchema): (apiField: string) => string {
+  return (apiField) => {
+    let node: JsonSchema | undefined = schema;
+    return apiField
+      .split(".")
+      .map((part) => {
+        const [, name, index] = /^([^[]*)(.*)$/.exec(part)!;
+        const child: JsonSchema | undefined = node?.properties?.[name];
+        node = index ? child?.items : child;
+        return isCentsField(name, child) ? name.replace(CENTS, "") + index : part;
+      })
+      .join(".");
+  };
+}
+
 /** JSON Schema -> zod object, for `registerTool`'s inputSchema. */
 export function zodObject(schema: JsonSchema): z.ZodObject<any> {
   const zs = z.fromJSONSchema(schema as any);

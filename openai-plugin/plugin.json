@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "faireplace",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "description": "Rules, official data and documents for renting out a home in France.",
   "author": {
     "name": "FairePlace",

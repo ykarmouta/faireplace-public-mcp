@@ -12,7 +12,7 @@ import { checkDocument } from "../lib/api";
 import { result, errorResult } from "../lib/mcp";
 import { cta, buildPdfLink } from "../lib/links";
 import { b64urlEncode } from "../lib/encoding";
-import { apiSchema, apiInput, eurosToCents, toEurosSchema, zodObject, type JsonSchema } from "../lib/schemas";
+import { apiSchema, apiInput, eurosFieldName, eurosToCents, toEurosSchema, zodObject, type JsonSchema } from "../lib/schemas";
 import { READ_ONLY, PAGES } from "./common";
 
 export interface DocTool {
@@ -218,7 +218,10 @@ export function registerDocumentTools(server: McpServer, env: Env): void {
         const body = t.input === "euros" ? eurosToCents(apiSchema(t.slug), input) : input;
         const check = await checkDocument(env, t.slug, body);
         if (check.kind === "refused") {
-          return errorResult(check.status, check.json, "Corriger les arguments, puis rappeler l'outil.");
+          return errorResult(check, {
+            hint: "Corriger les arguments, puis rappeler l'outil.",
+            fieldName: t.input === "euros" ? eurosFieldName(apiSchema(t.slug)) : undefined,
+          });
         }
         const url = buildPdfLink(env.SELF_BASE, t.slug, b64urlEncode(body));
         const verified = check.kind === "pdf";

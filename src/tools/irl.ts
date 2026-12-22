@@ -5,7 +5,7 @@ import type { Env } from "../env";
 import { callPublicTool, callPublicToolGet } from "../lib/api";
 import { result, errorResult, centsToEuros } from "../lib/mcp";
 import { cta } from "../lib/links";
-import { apiSchema, eurosInput, eurosToCents } from "../lib/schemas";
+import { apiSchema, eurosFieldName, eurosInput, eurosToCents } from "../lib/schemas";
 import { READ_ONLY, PAGES, frDate, frNumber } from "./common";
 
 const REGIONS = ["metropole", "corse", "outre_mer"] as const;
@@ -53,7 +53,7 @@ export function registerIrlTools(server: McpServer, env: Env): void {
       { title, description, inputSchema: eurosInput(slug), annotations: READ_ONLY },
       async (input) => {
         const r = await callPublicTool(env, slug, eurosToCents(apiSchema(slug), input));
-        if (!r.ok) return errorResult(r.status, r.json);
+        if (!r.ok) return errorResult(r, { fieldName: eurosFieldName(apiSchema(slug)) });
         return result(summarize(r.json as Simulation, env), r.json);
       },
     );
@@ -72,7 +72,7 @@ export function registerIrlTools(server: McpServer, env: Env): void {
     },
     async ({ region }) => {
       const r = await callPublicToolGet(env, "irl/latest", { region });
-      if (!r.ok) return errorResult(r.status, r.json);
+      if (!r.ok) return errorResult(r);
       const j = r.json as { quarter?: string; value?: number; region_label?: string; published_at?: string; annual_variation_percentage?: number; source_url?: string };
       return result(
         `Dernier IRL publié (${j.region_label ?? "Métropole"}) : ${j.quarter} = ${frNumber(j.value)}, publié le ${frDate(j.published_at)}, ${frNumber(j.annual_variation_percentage)} % sur un an. Source : INSEE${j.source_url ? `, ${j.source_url}` : ""}.\n\nCalculer une révision de loyer sur FairePlace : ${cta(env.WEB_BASE, PAGES.irl)}`,
@@ -97,7 +97,7 @@ export function registerIrlTools(server: McpServer, env: Env): void {
     },
     async ({ region, from, to, limit }) => {
       const r = await callPublicToolGet(env, "irl/values", { region, from, to, limit: limit ?? (from || to ? undefined : 12) });
-      if (!r.ok) return errorResult(r.status, r.json);
+      if (!r.ok) return errorResult(r);
       const j = r.json as { region_label?: string; values?: Array<{ quarter: string; value: number; annual_variation_percentage?: number; published_at?: string }> };
       const lines = (j.values ?? []).map(
         (v) => `- ${v.quarter} : ${frNumber(v.value)}${v.annual_variation_percentage != null ? ` (${frNumber(v.annual_variation_percentage)} % sur un an)` : ""}, publié le ${frDate(v.published_at)}`,

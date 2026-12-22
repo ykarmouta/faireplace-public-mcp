@@ -6,6 +6,8 @@ export interface ApiResult {
   ok: boolean;
   status: number;
   json: unknown;
+  /** Seconds to wait before trying again, from `Retry-After`. */
+  retryAfter?: number;
 }
 
 const UA = `faireplace-public-mcp/${VERSION}`;
@@ -19,6 +21,18 @@ function parse(raw: string): unknown {
   } catch {
     return raw;
   }
+}
+
+/** `Retry-After` in seconds, whether the API writes a delay or a date. */
+function retryAfter(res: Response): number | undefined {
+  const raw = res.headers.get("retry-after")?.trim();
+  if (!raw) return undefined;
+  const seconds = /^\d+$/.test(raw) ? Number(raw) : Math.ceil((Date.parse(raw) - Date.now()) / 1000);
+  return Number.isFinite(seconds) && seconds > 0 ? seconds : undefined;
+}
+
+async function toResult(res: Response): Promise<ApiResult> {
+  return { ok: res.ok, status: res.status, json: parse(await res.text()), retryAfter: retryAfter(res) };
 }
 
 /** A network failure or timeout, reported like an HTTP error (status 0). */
@@ -36,7 +50,7 @@ export async function callPublicTool(env: Env, path: string, body: unknown): Pro
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
-    return { ok: res.ok, status: res.status, json: parse(await res.text()) };
+    return await toResult(res);
   } catch (e) {
     return unreachable(e);
   }
@@ -57,7 +71,7 @@ export async function callPublicToolGet(
       headers: { accept: "application/json", "user-agent": UA },
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
-    return { ok: res.ok, status: res.status, json: parse(await res.text()) };
+    return await toResult(res);
   } catch (e) {
     return unreachable(e);
   }

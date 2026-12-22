@@ -18,7 +18,7 @@ import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { Env } from "../env";
 import { callPublicTool } from "../lib/api";
-import { result, errorResult, refuse, euros } from "../lib/mcp";
+import { result, errorResult, refuse, isRetryable, UNREACHABLE, euros } from "../lib/mcp";
 import { buildRepriseLink, cta } from "../lib/links";
 import { getReferentials, getTerritories, getLatestIrl, irlRegion, type Referentials, type IrlValue } from "../lib/cache";
 import { CREATES_DRAFT, PAGES, frDate, frNumber } from "./common";
@@ -620,6 +620,111 @@ export const T1 = z
   })
   .strict();
 
+// ── The API's field names, back to the form's ───────────────────────────────
+
+/** Path in the draft that `buildLeaseDraft` writes -> argument of the form. */
+const DRAFT_FIELDS: Record<string, string> = {
+  "owner.owner_category": "owner.kind",
+  "owner.title": "owner.title",
+  "owner.first_name": "owner.first_name",
+  "owner.last_name": "owner.last_name",
+  "owner.email": "owner.email",
+  "owner.mobile_phone": "owner.phone",
+  "owner.legal_name": "owner.company_name",
+  "owner.registration_number": "owner.registration_number",
+  "owner.societe_civile_familiale": "owner.family_sci",
+  "owner.street_name": "owner.street",
+  "owner.postal_code": "owner.postal_code",
+  "owner.city": "owner.city",
+  "logement.name": "property.name",
+  "logement.estate_type_id": "property.type",
+  "logement.estate_type_name": "property.type",
+  "logement.place_legal_regime": "property.copropriete",
+  "logement.area": "property.area",
+  "logement.fiscal_identifier": "property.fiscal_identifier",
+  "logement.address.street_name": "property.street",
+  "logement.address.street_number": "property.street",
+  "logement.address.postal_code": "property.postal_code",
+  "logement.address.city": "property.city",
+  "logement.address.address_complement": "property.address_complement",
+  "logement.number_of_room": "property.rooms",
+  "logement.main_room_surface": "property.main_room_area",
+  "logement.main_room_ceiling_height": "property.main_room_ceiling_height",
+  "logement.construction_period": "property.construction_period",
+  "logement.heating_mode": "property.heating",
+  "logement.hot_water_mode": "property.hot_water",
+  "lease.lease_type_id": "lease_kind",
+  "lease.start_date": "start_date",
+  "lease.payment_day": "payment_day",
+  "lease.payment_terms": "payment_terms",
+  "lease.usage_type": "mixed_use",
+  "lease.rent_amount": "rent",
+  "lease.base_rent_amount": "rent",
+  "lease.rent_complement_amount": "rent",
+  "lease.rent_complement_justification": "rent_complement_justification",
+  "lease.deposit_amount": "deposit",
+  "lease.charges_amount": "charges",
+  "lease.charge_settlement_mode": "charges_mode",
+  "lease.previous_tenant_last_rent": "previous_rent",
+  "lease.previous_tenant_last_payment_date": "previous_rent_paid_on",
+  "lease.previous_tenant_last_revision_date": "previous_rent_revised_on",
+  "lease.premiere_location": "property.first_rental",
+  "lease.mobility_reason": "mobility_reason",
+  "lease.initial_duration_months": "duration_months",
+  "lease.student_school_name": "student_school",
+  "dpe.classe_energetique": "property.dpe_class",
+  "dpe.depenses_min": "property.energy_cost_min",
+  "dpe.depenses_max": "property.energy_cost_max",
+  "dpe.annee_de_reference": "property.energy_cost_year",
+  "guarantee.guarantee_type": "guarantee.type",
+  "guarantee.garant": "guarantee.guarantor",
+  "guarantee.garant.street_name": "guarantee.guarantor.street",
+  "guarantee.garant.mobile_phone": "guarantee.guarantor.phone",
+  ...Object.fromEntries(
+    ["title", "first_name", "last_name", "email", "postal_code", "city", "max_amount", "engagement", "duration"].map((k) => [
+      `guarantee.garant.${k}`,
+      `guarantee.guarantor.${k}`,
+    ]),
+  ),
+};
+
+const TENANT_FIELDS: Record<string, string> = {
+  title: "title",
+  first_name: "first_name",
+  last_name: "last_name",
+  email: "email",
+  mobile_phone: "phone",
+};
+
+/**
+ * A field of the draft -> the form's argument. The API sometimes gives the last
+ * segment only (`rent_amount`): it is resolved when a single argument can be
+ * meant. Null otherwise (`email` could be anyone's): better no name than a wrong one.
+ */
+export function draftFieldName(apiField: string): string | null {
+  if (Object.hasOwn(DRAFT_FIELDS, apiField)) return DRAFT_FIELDS[apiField];
+  const tenant = /^(?:lessee|tenants\[(\d+)\])\.(\w+)$/.exec(apiField);
+  if (tenant) return Object.hasOwn(TENANT_FIELDS, tenant[2]) ? `tenants[${tenant[1] ?? 0}].${TENANT_FIELDS[tenant[2]]}` : null;
+  if (apiField === "tenants" || apiField === "lessee") return "tenants";
+  if (apiField.includes(".") || Object.hasOwn(TENANT_FIELDS, apiField)) return null;
+  const meant = new Set(Object.entries(DRAFT_FIELDS).flatMap(([k, v]) => (k.endsWith(`.${apiField}`) ? [v] : [])));
+  return meant.size === 1 ? [...meant][0] : null;
+}
+
+/** Same thing for the body this tool sends to `rent-control/check`. */
+const RENT_CHECK_FIELDS: Record<string, string> = {
+  address: "property.street",
+  postal_code: "property.postal_code",
+  room_count: "property.rooms",
+  surface_area: "property.area",
+  construction_period: "property.construction_period",
+  is_furnished: "lease_kind",
+  is_house: "property.type",
+  proposed_rent: "rent",
+};
+const rentCheckFieldName = (apiField: string): string | null =>
+  Object.hasOwn(RENT_CHECK_FIELDS, apiField) ? RENT_CHECK_FIELDS[apiField] : null;
+
 // ── The tool ────────────────────────────────────────────────────────────────
 
 type Decence = { a_demander?: boolean; verdict?: string; message?: string | null };
@@ -719,8 +824,8 @@ export function registerLeaseDraftTool(server: McpServer, env: Env): void {
         getTerritories(env),
         input.lease_kind === "mobilite" ? Promise.resolve(null) : getLatestIrl(env, irlRegion(input.property.postal_code)),
       ]);
-      if (!refs) return refuse("L'API FairePlace n'a pas répondu (référentiels) : réessayer dans un instant.");
-      if (!territories) return refuse("L'API FairePlace n'a pas répondu (encadrement des loyers) : réessayer dans un instant.");
+      if (!refs) return refuse("L'API FairePlace n'a pas répondu (référentiels) : réessayer dans un instant.", UNREACHABLE);
+      if (!territories) return refuse("L'API FairePlace n'a pas répondu (encadrement des loyers) : réessayer dans un instant.", UNREACHABLE);
 
       // Rent control: a draft never leaves with the ceiling unknown.
       let rentCheck: RentCheck | null = null;
@@ -743,7 +848,7 @@ export function registerLeaseDraftTool(server: McpServer, env: Env): void {
           is_house: p.type === "Maison individuelle" || p.type === "Maison jumelée",
           proposed_rent: input.rent,
         });
-        if (!r.ok) return errorResult(r.status, r.json, "Sans le plafond de l'encadrement, le bail ne peut pas être préparé : réessayer.");
+        if (!r.ok) return errorResult(r, { hint: "Sans le plafond de l'encadrement, le bail ne peut pas être préparé.", fieldName: rentCheckFieldName });
         rentCheck = r.json as RentCheck;
       }
 
@@ -757,18 +862,21 @@ export function registerLeaseDraftTool(server: McpServer, env: Env): void {
       const shape = T1.safeParse(draft);
       if (!shape.success) {
         console.error("create_lease_draft: T1 drift", JSON.stringify(shape.error.issues));
-        return refuse("Erreur interne du serveur MCP FairePlace (brouillon mal formé). Utiliser le générateur du site : " + cta(env.WEB_BASE, PAGES.lease));
+        return refuse("Erreur interne du serveur MCP FairePlace (brouillon mal formé). Utiliser le générateur du site : " + cta(env.WEB_BASE, PAGES.lease), { code: "INTERNAL_ERROR", status: 500 });
       }
 
       // The law's refusals (bail-data), before anything is stored.
       const check = await callPublicTool(env, "bail-data", draft);
-      if (!check.ok) return errorResult(check.status, check.json, "Corriger les arguments, puis rappeler l'outil.");
+      if (!check.ok) {
+        const hint = isRetryable(check.status) ? undefined : "Corriger les arguments, puis rappeler l'outil.";
+        return errorResult(check, { hint, fieldName: draftFieldName });
+      }
       const notes = findings(check.json as BailData);
 
       const deposit = await callPublicTool(env, "bail-draft", draft);
-      if (!deposit.ok) return errorResult(deposit.status, deposit.json);
+      if (!deposit.ok) return errorResult(deposit, { fieldName: draftFieldName });
       const { draft_token: token, expires_at: expiresAt } = deposit.json as { draft_token?: string; expires_at?: string };
-      if (!token) return refuse("L'API FairePlace n'a pas rendu de jeton de brouillon : réessayer.");
+      if (!token) return refuse("L'API FairePlace n'a pas rendu de jeton de brouillon : réessayer.", { code: "INTERNAL_ERROR", status: 502 });
       const link = buildRepriseLink(env.DRAFT_REPRISE_URL, token);
 
       const lease = draft.lease as Record<string, unknown>;

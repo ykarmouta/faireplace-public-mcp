@@ -72,7 +72,7 @@ export function registerRentTools(server: McpServer, env: Env): void {
     },
     async (input) => {
       const r = await callPublicTool(env, "rent-control/check", input);
-      if (!r.ok) return errorResult(r.status, r.json);
+      if (!r.ok) return errorResult(r);
       const c = r.json as Check;
       return result(
         `${summarizeRentCheck(c, Number(input.proposed_rent), Number(input.surface_area))}\n\nVérifier un loyer et rédiger un bail conforme sur FairePlace : ${cta(env.WEB_BASE, PAGES.rentControl)}`,
@@ -110,9 +110,9 @@ export function registerRentTools(server: McpServer, env: Env): void {
       if (!zone) {
         if (!address || !postal_code) return refuse("Donner le quartier (quarter), ou l'adresse et le code postal du logement.");
         const q = await callPublicToolGet(env, "rent-control/quarter", { address, postal_code });
-        if (!q.ok) return errorResult(q.status, q.json, "Vérifier d'abord avec check_rent_control que la commune est encadrée.");
+        if (!q.ok) return errorResult(q, { hint: "Vérifier d'abord avec check_rent_control que la commune est encadrée." });
         zone = (q.json as { quarter_name?: string }).quarter_name;
-        if (!zone) return refuse("Aucun quartier d'encadrement trouvé pour cette adresse : la commune n'est sans doute pas encadrée.");
+        if (!zone) return refuse("Aucun quartier d'encadrement trouvé pour cette adresse : la commune n'est sans doute pas encadrée.", { code: "NOT_FOUND", status: 404 });
       }
       const thisYear = Number(todayInParis().slice(0, 4));
       const years = year ? [year] : [String(thisYear), String(thisYear - 1)];
@@ -127,7 +127,7 @@ export function registerRentTools(server: McpServer, env: Env): void {
         });
         if (last.ok || last.status !== 404) break;
       }
-      if (!last || !last.ok) return errorResult(last?.status ?? 0, last?.json ?? null);
+      if (!last || !last.ok) return errorResult(last ?? { status: 0, json: null });
       const j = last.json as { reference_rent?: number; reference_rent_increased?: number; reference_rent_decreased?: number; year?: string; data_freshness?: { is_stale?: boolean } };
       const lines = [
         `Loyer de référence, ${zone} (barème ${j.year ?? "?"}), ${room_count} pièce${room_count > 1 ? "s" : ""}, ${construction_period}, ${is_furnished ? "meublé" : "vide"} :`,
@@ -149,7 +149,7 @@ export function registerRentTools(server: McpServer, env: Env): void {
     },
     async () => {
       const r = await callPublicToolGet(env, "rent-control/territories");
-      if (!r.ok) return errorResult(r.status, r.json);
+      if (!r.ok) return errorResult(r);
       const list = ((r.json as { data?: Array<{ label: string; postal_codes?: string[] }> }).data ?? []);
       const lines = list.map((t) => `- ${t.label} : ${(t.postal_codes ?? []).join(", ")}`);
       return result(
@@ -172,7 +172,7 @@ export function registerRentTools(server: McpServer, env: Env): void {
     },
     async (input) => {
       const r = await callPublicTool(env, "risks/check", input);
-      if (!r.ok) return errorResult(r.status, r.json);
+      if (!r.ok) return errorResult(r);
       const j = r.json as { commune?: string; code_insee?: string; address_label?: string; seismic_zone?: unknown; risks?: Array<{ label?: string }>; errial_url?: string };
       const risks = (j.risks ?? []).map((x) => x.label).filter(Boolean);
       return result(

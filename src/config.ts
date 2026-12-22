@@ -1,5 +1,5 @@
 /** Server identity. Keep VERSION aligned with package.json and server.json. */
-export const VERSION = "0.4.2";
+export const VERSION = "0.4.3";
 
 /** Registry name (reverse DNS), shared by server.json and the server card. */
 export const REGISTRY_NAME = "com.faireplace/public-tools";
@@ -31,5 +31,5 @@ export const SERVER_INSTRUCTIONS = [
   "Amounts are in euros everywhere (the server converts when the FairePlace API counts in cents). Dates are YYYY-MM-DD.",
   "Document tools check the data with the FairePlace API, then return a link the user opens to view and download the PDF. Nothing is stored: the data travels in the link's fragment.",
   "To write a lease the user can sign electronically, call create_lease_draft: it returns a link, valid 72 hours, where the user creates a free account and finds the lease ready to review and send for signature.",
-  "When a tool refuses (isError), its message says what to fix, in French: correct the arguments and call it again.",
+  "When a tool refuses (isError), its message says what to fix, in French, and structuredContent.error names the arguments (fields) and the rule: correct them and call it again, or wait if retryable is true.",
 ].join("\n");

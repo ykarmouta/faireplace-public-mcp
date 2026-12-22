@@ -7,7 +7,7 @@
 import { z } from "zod";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { Env } from "./env";
-import type { ToolResult } from "./lib/mcp";
+import type { ToolError, ToolResult } from "./lib/mcp";
 import { VERSION, SERVER_TITLE } from "./config";
 import { registerTools } from "./tools";
 
@@ -43,11 +43,18 @@ const CORS = {
   "access-control-allow-headers": "Content-Type",
 };
 
-function json(status: number, body: unknown): Response {
+function json(status: number, body: unknown, extra: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...CORS },
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...CORS, ...extra },
   });
+}
+
+/** The API's own status; a gateway error when the API failed or did not answer. */
+function httpStatus(error: ToolError | undefined): number {
+  if (!error) return 422;
+  if (error.status === 0) return 504;
+  return error.status >= 500 ? 502 : error.status;
 }
 
 export async function handleRest(request: Request, env: Env, name: string): Promise<Response> {
@@ -65,16 +72,23 @@ export async function handleRest(request: Request, env: Env, name: string): Prom
   let out: ToolResult;
   if (def.config.inputSchema) {
     const parsed = def.config.inputSchema.safeParse(body);
-    if (!parsed.success) return json(400, { ok: false, message: `Arguments invalides :\n${z.prettifyError(parsed.error)}` });
+    if (!parsed.success) {
+      const message = `Arguments invalides :\n${z.prettifyError(parsed.error)}`;
+      const fields = parsed.error.issues.map((i) => ({ field: z.core.toDotPath(i.path), message: i.message }));
+      const error: ToolError = { code: "INVALID_ARGUMENTS", message, status: 400, retryable: false, fields };
+      return json(400, { ok: false, message, data: null, error });
+    }
     out = await def.handler(parsed.data, {});
   } else {
     out = await def.handler({});
   }
-  return json(out.isError ? 422 : 200, {
-    ok: !out.isError,
-    message: out.content[0]?.text ?? "",
-    data: out.structuredContent ?? null,
-  });
+  const message = out.content[0]?.text ?? "";
+  if (out.isError) {
+    const error = out.structuredContent?.error as ToolError | undefined;
+    const wait = error?.retry_after_seconds;
+    return json(httpStatus(error), { ok: false, message, data: null, error: error ?? null }, wait ? { "retry-after": String(wait) } : {});
+  }
+  return json(200, { ok: true, message, data: out.structuredContent ?? null });
 }
 
 const RESULT_SCHEMA = {
@@ -83,8 +97,38 @@ const RESULT_SCHEMA = {
     ok: { type: "boolean" },
     message: { type: "string", description: "Résumé en français, à montrer à l'utilisateur (liens compris)." },
     data: { type: ["object", "null"], description: "Les données de l'API FairePlace." },
+    error: {
+      type: ["object", "null"],
+      description: "En cas de refus : de quoi corriger les arguments, ou savoir qu'il faut réessayer.",
+      properties: {
+        code: { type: "string" },
+        message: { type: "string" },
+        status: { type: "integer", description: "Statut de l'API, 0 si elle n'a pas répondu." },
+        retryable: { type: "boolean", description: "Vrai : réessayer plus tard. Faux : corriger les arguments." },
+        retry_after_seconds: { type: "integer" },
+        rule: { type: "string", description: "Règle refusée, nom stable." },
+        reason: { type: "string" },
+        fields: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              field: { type: "string", description: "Argument à corriger." },
+              api_field: { type: "string", description: "Nom du champ dans l'API, s'il diffère." },
+              message: { type: "string" },
+            },
+          },
+        },
+        annex_id: { type: "string" },
+        details: { type: "object" },
+      },
+    },
   },
 };
+
+function answer(description: string) {
+  return { description, content: { "application/json": { schema: RESULT_SCHEMA } } };
+}
 
 function shorten(s: string | undefined, max: number): string {
   if (!s) return "";
@@ -109,9 +153,13 @@ export function buildOpenApi(env: Env): Record<string, unknown> {
         "x-openai-isConsequential": !d.config.annotations?.readOnlyHint,
         requestBody: { required: true, content: { "application/json": { schema } } },
         responses: {
-          "200": { description: "Résultat", content: { "application/json": { schema: RESULT_SCHEMA } } },
-          "400": { description: "Arguments invalides", content: { "application/json": { schema: RESULT_SCHEMA } } },
-          "422": { description: "Refus de l'API ou du droit : le message dit quoi corriger", content: { "application/json": { schema: RESULT_SCHEMA } } },
+          "200": answer("Résultat"),
+          "400": answer("Arguments invalides : error.fields dit lesquels"),
+          "404": answer("Rien trouvé pour ces arguments"),
+          "422": answer("Refus de l'API ou du droit : le message dit quoi corriger"),
+          "429": answer("Trop de demandes : réessayer après le délai de Retry-After"),
+          "502": answer("L'API FairePlace est en erreur : réessayer plus tard"),
+          "504": answer("L'API FairePlace n'a pas répondu : réessayer plus tard"),
         },
       },
     };
