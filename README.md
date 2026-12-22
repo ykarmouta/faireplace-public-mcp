@@ -19,7 +19,7 @@ A **public, no-auth, remote MCP server** that gives AI agents (Claude, ChatGPT, 
 |---|---|
 | **Claude** (Desktop, claude.ai) | Settings → Connectors → Add custom connector → `https://mcp.faireplace.com/mcp` |
 | **Cursor** | Settings → MCP → Add → Streamable HTTP → `https://mcp.faireplace.com/mcp` |
-| **ChatGPT** (custom GPT) | Actions → Import from URL → `https://mcp.faireplace.com/openapi.json` (auth: none) |
+| **Any HTTP client** (no MCP) | `POST https://mcp.faireplace.com/api/tools/<name>`, described in `https://mcp.faireplace.com/openapi.json` (auth: none) |
 | **MCP Inspector** | `npx @modelcontextprotocol/inspector@latest` → connect to the URL |
 
 No API key, no account. Ask things like *"Is a 1 500 € rent legal for 40 m² in Paris 11e, 2 rooms, built before 1946?"* or *"Prepare a furnished lease for my studio in Lyon at 650 € a month"*.
@@ -72,7 +72,7 @@ Nothing signable is handed back: the signature stays behind FairePlace's login. 
 | `/mcp` | MCP server, Streamable HTTP |
 | `/mcp/server-card` | [MCP Server Card](https://github.com/modelcontextprotocol/ext-server-card) (SEP-2127), `application/mcp-server-card+json`, CORS, ETag |
 | `/.well-known/ai-catalog.json` | AI catalog pointing at the card (also on `faireplace.com`) |
-| `/openapi.json` | OpenAPI 3.1 of the same tools over plain HTTP (`POST /api/tools/<name>`), for GPT Actions |
+| `/openapi.json` | OpenAPI 3.1 of the same tools over plain HTTP (`POST /api/tools/<name>`), for clients without MCP |
 | `/llms.txt` | Tool list for agents |
 | `/.well-known/ai-plugin.json` | Legacy plugin manifest |
 | `/r` | Draft resume link |

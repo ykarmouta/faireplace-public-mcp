@@ -30,7 +30,7 @@ export function llmsTxt(env: Env): string {
 ## Connect
 - MCP server (Streamable HTTP): ${env.SELF_BASE}/mcp
 - Server card: ${env.SELF_BASE}/mcp/server-card (AI catalog: ${env.SELF_BASE}/.well-known/ai-catalog.json)
-- Same tools over HTTP, OpenAPI 3.1 (GPT Actions): ${env.SELF_BASE}/openapi.json
+- Same tools over HTTP, OpenAPI 3.1 (clients without MCP): ${env.SELF_BASE}/openapi.json
 - Website (French): ${env.WEB_BASE}/ ; site guide for agents: ${env.WEB_BASE}/llms.txt
 
 ## Tools (${TOOL_CATALOG.length})

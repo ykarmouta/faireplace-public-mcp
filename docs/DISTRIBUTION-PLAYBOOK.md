@@ -12,7 +12,7 @@ But : rendre le serveur MCP **découvrable et invocable** par les agents IA (Cha
 ## État vérifié (2026-07-05)
 - ✅ Serveur **live** : `https://mcp.faireplace.com/mcp` (Streamable HTTP, auth: none, v0.3.0, handshake OK)
 - ✅ **21 outils** exposés (checkers + 13 générateurs de docs + `create_lease_draft`)
-- ✅ **OpenAPI live** : `https://mcp.faireplace.com/openapi.json` (HTTP 200) → prêt pour ChatGPT Actions
+- ✅ **OpenAPI live** : `https://mcp.faireplace.com/openapi.json` (HTTP 200) → pour les clients sans MCP (les GPT Actions n'existent plus depuis le 11/12/2026)
 - ✅ `server.json` au format registre officiel (v0.3.0)
 - ⚠️ **Registre MCP officiel** : publié mais **périmé** (v0.1.0, desc FR, repo GitLab) vs live v0.3.0. Drift cosmétique (les annuaires se connectent au serveur live), à rafraîchir quand même.
 - ❌ **Absent des annuaires à fort trafic** (Smithery, mcp.so) et **pas de GPT ChatGPT** → c'est LE gap.
@@ -50,15 +50,10 @@ Priorité, car c'est le trafic de découverte ChatGPT/Claude/Cursor.
 - [ ] **PulseMCP** (pulsemcp.com/submit) — ingère le registre officiel ; soumettre pour accélérer.
 - [ ] **Awesome MCP Servers** (github.com/punkpeye/awesome-mcp-servers) — PR ajoutant une ligne sous une catégorie pertinente (ex. « 🏠 Real Estate » ou « 🛠️ Other Tools »).
 
-## P2 — GPT ChatGPT (énorme surface de découverte)
-L'OpenAPI est déjà live → un Custom GPT public dans le GPT Store expose tes outils aux users ChatGPT.
+## P2 — ChatGPT : le plugin
+Le Custom GPT prévu ici est abandonné : OpenAI a retiré les GPT personnalisés le 11/12/2026 (https://help.openai.com/en/articles/20001519-custom-gpt-retirement-and-migration-faq).
 
-- [ ] chatgpt.com → **Explore GPTs → Create → Configure → Actions → Import from URL** : `https://mcp.faireplace.com/openapi.json` (auth: **None**)
-- [ ] Nom : **FairePlace — Bail & Outils Location (France)**
-- [ ] Description (FR) : « Crée et fais signer un bail (signature avancée eIDAS), vérifie l'encadrement des loyers, révise un loyer à l'IRL, génère quittances, états des lieux et autres documents de location française. Gratuit, sans inscription. »
-- [ ] Instructions : assistant pour bailleurs FR ; toujours proposer l'outil adapté ; pour un bail, utiliser `create_lease_draft` et renvoyer le lien de finalisation/signature.
-- [ ] **Publier public** (GPT Store) → catégorie Productivity/Lifestyle.
-- [ ] Bonus : ajouter aussi le serveur comme **connecteur MCP** natif (ChatGPT → Settings → Connectors → custom → `https://mcp.faireplace.com/mcp`).
+- [ ] Envoyer le **plugin**, qui utilise le serveur MCP. Démarche et état : `docs/SUBMISSIONS.md`, section 6.
 
 ## P3 — Rafraîchir le registre officiel (v0.1.0 → v0.3.0)
 Cosmétique (le live sert déjà 21 outils) mais aligne desc EN + repo + version, et re-déclenche l'ingestion downstream.
