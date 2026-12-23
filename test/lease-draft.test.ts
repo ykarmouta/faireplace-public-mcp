@@ -79,6 +79,13 @@ describe("buildLeaseDraft", () => {
     expect(d.tenants).toHaveLength(3);
   });
 
+  it("a private landlord must give a title, a company need not", () => {
+    const owner = { last_name: "Berthier", first_name: "Camille", email: "camille@example.org" };
+    expect(() => checkRules(base({ owner }))).toThrow(/owner\.title/);
+    expect(() => checkRules(base({ owner: { ...owner, title: "Mme" } }))).not.toThrow();
+    expect(() => checkRules(base({ owner: { ...owner, kind: "sci", company_name: "SCI des Quais" } }))).not.toThrow();
+  });
+
   it("a company landlord carries its name, and a guarantor is passed on", () => {
     const d = buildLeaseDraft(
       base({

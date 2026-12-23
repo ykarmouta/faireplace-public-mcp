@@ -119,7 +119,7 @@ export const leaseDraftInput = z.object({
   owner: z
     .object({
       kind: z.enum(["particulier", "sci", "societe"]).optional().describe("particulier (défaut), sci ou societe"),
-      title: z.enum(["Mme", "M.", "M. et Mme"]).optional().describe("Civilité du bailleur (particulier)"),
+      title: z.enum(["Mme", "M.", "M. et Mme"]).optional().describe("Civilité du bailleur, obligatoire pour un particulier : à lui demander, ne pas la déduire du prénom"),
       first_name: z.string().max(100).optional().describe("Prénom du bailleur, ou de son représentant"),
       last_name: z.string().min(1).max(100).describe("Nom du bailleur, ou de son représentant pour une SCI ou une société"),
       company_name: z.string().max(200).optional().describe("SCI ou société, obligatoire : raison sociale"),
@@ -285,6 +285,10 @@ export function checkRules(i: LeaseDraftInput): void {
   const kind = i.owner.kind ?? "particulier";
   if (kind !== "particulier" && !i.owner.company_name?.trim()) {
     throw new DraftRefusal("Bailleur SCI ou société : donner owner.company_name, la raison sociale.");
+  }
+  // Without it the draft is accepted, then the app cannot create the landlord.
+  if (kind === "particulier" && !i.owner.title) {
+    throw new DraftRefusal("Bailleur particulier : donner owner.title, sa civilité (Mme, M. ou M. et Mme). La demander à la personne, ne pas la déduire du prénom.");
   }
   if (i.guarantee?.type === "garant" && !i.guarantee.guarantor) {
     throw new DraftRefusal("Garantie par un garant : donner guarantee.guarantor (au moins prénom et nom).");
