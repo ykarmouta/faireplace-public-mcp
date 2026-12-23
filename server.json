@@ -4,7 +4,7 @@
   "title": "FairePlace: French rental tools",
   "description": "French rental tools: draft a lease to e-sign on FairePlace, rent control, IRL, deposit, receipts.",
   "status": "active",
-  "version": "0.4.3",
+  "version": "0.4.4",
   "repository": {
     "url": "https://github.com/ykarmouta/faireplace-public-mcp",
     "source": "github"

@@ -1,5 +1,5 @@
 /** Server identity. Keep VERSION aligned with package.json and server.json. */
-export const VERSION = "0.4.3";
+export const VERSION = "0.4.4";
 
 /** Registry name (reverse DNS), shared by server.json and the server card. */
 export const REGISTRY_NAME = "com.faireplace/public-tools";
